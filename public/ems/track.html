@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ทีมแพทย์รับเรื่องแล้ว</title>
+<meta name="theme-color" content="#101828">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="/ems/em.css?v=4">
+<style>
+  body { background: var(--paper); }
+  .status { padding: 28px 0 18px; }
+  .status .big { font-size: 30px; font-weight: 700; line-height: 1.15; }
+  .status .sub { color: var(--muted); margin-top: 6px; }
+  .status .elapsed { font-size: 44px; margin-top: 10px; }
+  .team { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: var(--r-lg); background: var(--medic-soft); margin-top: 8px; }
+  .team .code { width: 54px; height: 54px; border-radius: 50%; background: var(--medic); color: #fff; font-weight: 700; font-size: 18px; display: grid; place-items: center; flex: none; }
+  .team .t b { display: block; font-size: 17px; }
+  .steps { display: grid; gap: 0; margin-top: 18px; }
+  .steps .s { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); color: var(--muted); }
+  .steps .s i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-strong); margin-left: 6px; }
+  .steps .s.done { color: var(--ink); } .steps .s.done i { background: var(--green); border-color: var(--green); }
+  .steps .s.now { color: var(--ink); font-weight: 600; } .steps .s.now i { border-color: var(--red); background: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+  #map { height: 220px; margin-top: 16px; }
+  .log { margin-top: 16px; display: grid; gap: 8px; font-size: var(--fs-sm); }
+  .log div { display: grid; grid-template-columns: 48px 1fr; gap: 8px; }
+  .log span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .actions { display: grid; gap: 10px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<main class="phone">
+  <section class="status" id="status"><div class="big">กำลังโหลด…</div></section>
+  <div id="team"></div>
+  <div class="steps" id="steps"></div>
+  <div id="map" class="map"></div>
+  <div class="actions" id="actions"></div>
+  <div class="log" id="log"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script src="/ems/em.js?v=4"></script>
+<script>
+(async () => {
+  const { $, html, raw, api, toast, thai, fmtSecs, elapsedSince, dist, esc, TEAM_KIND } = EM;
+  const [, , slug, id] = location.pathname.split('/').filter(Boolean); const k = new URLSearchParams(location.search).get('k');
+  const url = `/api/ems/r/${slug}/incident/${id}?k=${k}`;
+  let D, map, meMarker, teamMarker, mapReady = false;
+  async function load() { try { D = await api(url); } catch (e) { $('#status').innerHTML = html`<div class="big">ไม่พบรายการ</div><div class="sub">${e.message}</div>`; return; } render(); }
+  function render() {
+    const i = D.incident; const st = i.status;
+    const HEAD = { new: ['ส่งถึงทีมแพทย์แล้ว', 'กำลังหาทีมที่ว่างและใกล้ที่สุด'], assigned: ['ส่งถึงทีมแพทย์แล้ว', 'รอทีมกดรับเรื่อง'], accepted: ['ทีมแพทย์กำลังมา', 'อยู่ตรงจุดเดิม ถ้าย้ายให้โทรบอกทีม'], onscene: ['ทีมแพทย์ถึงแล้ว', 'ทีมกำลังดูแลผู้บาดเจ็บ'], transport: ['กำลังนำส่งโรงพยาบาล', ''], closed: ['เคสนี้ปิดแล้ว', i.outcome_th || ''] };
+    const [h, sub] = HEAD[st];
+    $('#status').innerHTML = html`<div class="big">${h}</div><div class="sub">${sub}</div>${st !== 'closed' ? raw(`<div class="elapsed num" id="el">${fmtSecs(elapsedSince(i.created_at))}</div><div class="small muted">นับจากที่แจ้ง ${thai(i.created_at)} น.</div>`) : ''}`;
+    $('#team').innerHTML = i.team ? html`<div class="team"><div class="code">${i.team.code}</div><div class="t"><b>${i.team.name}</b><span class="muted">${TEAM_KIND[i.team.kind] || ''}${i.team_pos && i.team_pos.dist_m != null && st !== 'closed' ? ` · ห่างคุณ ${dist(i.team_pos.dist_m)}` : ''}</span></div></div>` : '';
+    const order = ['new', 'accepted', 'onscene', 'closed']; const idx = { new: 0, assigned: 0, accepted: 1, onscene: 2, transport: 2, closed: 3 }[st];
+    const names = ['แจ้งเหตุแล้ว', 'ทีมแพทย์รับเรื่อง', 'ทีมแพทย์ถึงตัว', 'จบการดูแล']; const times = [i.created_at, i.accepted_at, i.onscene_at, i.closed_at];
+    $('#steps').innerHTML = names.map((n, j) => `<div class="s ${j < idx ? 'done' : j === idx ? 'now' : ''}"><i></i><span>${n}</span><span class="small num">${times[j] ? thai(times[j]) : ''}</span></div>`).join('');
+    $('#actions').innerHTML = html`${i.hotline ? raw(`<a class="btn call" href="tel:${esc(i.hotline)}">โทรหาหัวหน้าทีมแพทย์ ${esc(i.hotline)}</a>`) : ''}<a class="btn" href="tel:1669">โทร 1669 (สายด่วนกู้ชีพ)</a>${st !== 'closed' ? raw('<button class="btn ghost" id="cancel">ไม่เป็นไรแล้ว แจ้งทีมแพทย์</button>') : ''}`;
+    if ($('#cancel')) $('#cancel').onclick = async () => { if (!confirm('ยืนยันว่าผู้บาดเจ็บไม่ต้องการความช่วยเหลือแล้ว?')) return; await api(url, { body: { cancel: true } }); toast('แจ้งทีมแพทย์แล้ว'); load(); };
+    $('#log').innerHTML = D.updates.map((u) => `<div><span>${thai(u.at)}</span><div>${esc(u.text)}</div></div>`).join('');
+    drawMap();
+  }
+  function drawMap() {
+    const i = D.incident; if (i.lat == null) { $('#map').hidden = true; return; }
+    if (!map) { map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: [i.lng, i.lat], zoom: 15, attributionControl: { compact: true } }); map.on('load', () => { mapReady = true; drawMap(); }); const el = document.createElement('div'); el.className = 'mk ic sev' + i.severity; el.innerHTML = '<div class="pin"><span>!</span></div>'; meMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([i.lng, i.lat]).addTo(map); return; }
+    if (!mapReady) return;
+    if (i.team_pos && i.status !== 'closed') {
+      if (!teamMarker) { const el = document.createElement('div'); el.className = 'mk team'; el.innerHTML = `<div class="dot">${esc(i.team.code)}</div>`; teamMarker = new maplibregl.Marker({ element: el }).setLngLat([i.team_pos.lng, i.team_pos.lat]).addTo(map); }
+      else teamMarker.setLngLat([i.team_pos.lng, i.team_pos.lat]);
+      map.fitBounds(new maplibregl.LngLatBounds([i.lng, i.lat], [i.lng, i.lat]).extend([i.team_pos.lng, i.team_pos.lat]), { padding: 50, maxZoom: 16, duration: 600 });
+    } else if (teamMarker) { teamMarker.remove(); teamMarker = null; }
+  }
+  await load();
+  setInterval(() => { const el = $('#el'); if (el && D) el.textContent = fmtSecs(elapsedSince(D.incident.created_at)); }, 1000);
+  setInterval(load, 5000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR หลังบิบ</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ems/em.css?v=4">
+<style>
+  body { background: var(--paper); }
+  .bar { max-width: 1000px; margin: 0 auto; padding: 18px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bar h1 { font-size: 20px; flex: 1; }
+  .sheet { max-width: 1000px; margin: 0 auto; padding: 0 16px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .q { border: 1px dashed var(--line-strong); border-radius: 8px; padding: 8px; text-align: center; break-inside: avoid; }
+  .q .bib { font-weight: 700; font-size: 20px; letter-spacing: .02em; }
+  .q .n { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q .u { font-size: 9px; color: var(--muted); }
+  .q canvas, .q img { width: 110px; height: 110px; margin: 4px auto; display: block; }
+  .q .t { font-size: 10px; font-weight: 600; }
+  @media print { .top, .bar { display: none; } .sheet { padding: 0; gap: 6px; grid-template-columns: repeat(5, 1fr); } }
+</style>
+</head>
+<body>
+<header class="top"><span class="brand"><i></i>ศูนย์แพทย์</span><nav><a href="/">งาน</a></nav></header>
+<div class="bar"><h1 id="h">QR หลังบิบ</h1><label class="f" style="width:140px">จาก BIB<input id="from"></label><label class="f" style="width:140px">ถึง BIB<input id="to"></label><button class="btn sm" id="apply">กรอง</button><button class="btn sm" id="generic">QR กลาง (ไม่มีบิบ)</button><button class="btn red sm" id="print">พิมพ์ / บันทึก PDF</button></div>
+<p class="small muted" style="max-width:1000px;margin:0 auto 10px;padding:0 16px">สติกเกอร์แต่ละดวงลิงก์ไป <code id="base"></code> ตามด้วยเลขบิบ ให้ติดด้านหลังบิบทุกใบ นักวิ่งหรือคนข้างทางสแกนก็แจ้งได้</p>
+<div class="sheet" id="sheet"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/ems/em.js?v=4"></script>
+<script>
+(async () => {
+  const { $, esc, api } = EM;
+  const id = location.pathname.split('/')[3];
+  const E = await api(`/api/ems/events/${id}`); const runners = await api(`/api/ems/events/${id}/runners`);
+  const base = `${E.base_url}/ems/r/${E.event.slug}/`; $('#base').textContent = base; $('#h').textContent = `QR หลังบิบ · ${E.event.name} (${runners.length} คน)`;
+  function render(list) {
+    $('#sheet').innerHTML = list.map((r, i) => `<div class="q"><div class="t">แจ้งเหตุทีมแพทย์</div><div id="qr${i}"></div><div class="bib">${esc(r.bib)}</div><div class="n">${esc(r.name || '')}</div><div class="u">สแกน หรือ ${esc(E.base_url.replace(/^https?:\/\//, ''))}/r/${esc(E.event.slug)}</div></div>`).join('');
+    list.forEach((r, i) => new QRCode(document.getElementById('qr' + i), { text: base + encodeURIComponent(r.bib), width: 110, height: 110, correctLevel: QRCode.CorrectLevel.M }));
+  }
+  const cmp = (a, b) => (parseInt(a) || 0) - (parseInt(b) || 0) || String(a).localeCompare(String(b));
+  $('#apply').onclick = () => { const f = $('#from').value.trim(), t = $('#to').value.trim(); render(runners.filter((r) => (!f || cmp(r.bib, f) >= 0) && (!t || cmp(r.bib, t) <= 0))); };
+  $('#generic').onclick = () => render([{ bib: '', name: 'QR กลาง สำหรับป้าย/จุดน้ำ' }]);
+  $('#print').onclick = () => print();
+  render(runners.slice(0, 500));
+  if (runners.length > 500) EM.toast('แสดง 500 ดวงแรก ใช้ช่องกรองช่วง BIB เพื่อพิมพ์ทีละชุด');
+})();
+</script>
+</body>
+</html>

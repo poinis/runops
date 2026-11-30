@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · คำนวณของใช้</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+.plan { max-width: 1400px; }
+table.calc { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.calc th { text-align: right; font-weight: 500; color: var(--muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.calc th:first-child, table.calc td:first-child { text-align: left; }
+table.calc td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; text-align: right; font-variant-numeric: tabular-nums; }
+table.calc tfoot td { font-weight: 600; background: #f8fafc; }
+table.calc td.zero { color: #cbd5e1; }
+/* สูตร: การ์ดต่อกลุ่ม แถวละค่า ตัวเลขอยู่ขวา แถวที่แก้แล้วมีแถบเหลือง+ปุ่มคืนค่า */
+.params { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.pgroup { border: 1px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; }
+.pgroup h3 { margin: 0; padding: 10px 14px; font-size: 15px; font-weight: 600; background: #edf0f4; border-bottom: 1px solid var(--line); }
+.param { display: grid; grid-template-columns: 1fr 96px; gap: 10px; align-items: center; padding: 8px 14px; border-bottom: 1px solid #eef1f5; font-size: 14.5px; line-height: 1.35; }
+.param:last-child { border-bottom: 0; }
+.param span { color: var(--ink); }
+.param small { display: block; color: var(--muted); font-size: 12.5px; }
+.param input { padding: 7px 10px; border: 1.5px solid var(--line-strong, #c9d0db); border-radius: 8px; width: 96px; text-align: right; font: inherit; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.param input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(30,79,184,.15); }
+.param.changed { background: #fff8e6; box-shadow: inset 4px 0 0 #d98e04; }
+.param.changed input { border-color: #d98e04; }
+.param .undo { background: none; border: 0; color: var(--accent); font: inherit; font-size: 12.5px; padding: 0; cursor: pointer; text-decoration: underline; }
+.ev-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.warnbox { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+.through { font-size: 11px; color: var(--muted); display: block; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Run<span>Ops</span></div>
+  <nav data-evnav="plan"></nav><script src="/evnav.js?v=5"></script>
+</header>
+<main class="page wide plan">
+  <div class="head"><h1 id="title">คำนวณของใช้</h1><div class="tiles" id="evTiles"></div></div>
+  <div class="warnbox" id="warn" hidden></div>
+
+  <section class="card tablecard">
+    <div class="head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="font-size:15px">ของใช้และคนต่อจุดน้ำ</h2><span class="small muted" id="note"></span>
+      <span style="margin-left:auto;display:flex;gap:6px"><button class="btn sm" id="applyNeed" type="button" title="ตั้งจำนวนคนที่ต้องการของจุดน้ำ = อาสาที่คำนวณ">ใช้จำนวนอาสาที่คำนวณ</button><button class="btn sm" id="csv" type="button">⬇ CSV ใบส่งของ</button><a class="btn sm" id="packAll" href="#" target="_blank" title="พิมพ์รายการของต่อจุดแบบเช็กลิสต์ ตัวใหญ่ ให้คนจัดของ/คนส่งของ">🖨 ใบจัดของ</a><a class="btn sm" id="packIce" href="#" target="_blank" title="ใบสั่งน้ำแข็งแยกให้ supplier">🧊 ใบน้ำแข็ง</a><button class="btn sm primary" id="genSupply" type="button" title="สร้างรายการของต่อจุดจากตารางนี้ ไปติ๊กส่งถึงที่หน้า 🚚 ส่งของ">🚚 สร้างรายการส่งของ</button></span></div>
+    <div class="tablewrap"><table class="calc" id="tbl"><thead><tr>
+      <th>จุด</th><th>นักวิ่งผ่าน</th><th>แก้ว</th><th>น้ำเปล่า (ล.)</th><th>เกลือแร่ (ล.)</th><th>ขวด</th><th>น้ำแข็ง (กก.)</th><th>โต๊ะ</th><th>เต็นท์</th><th>ถังขยะ</th><th>ถุง</th><th>อาสา</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div class="small muted" id="empty" hidden>ยังไม่มีจุดน้ำ — ไปที่หน้าแผนที่ กด "💧 จุดน้ำทุก X กม." หรือวางจุดน้ำเอง</div>
+  </section>
+
+  <section class="card tablecard">
+    <h2 style="font-size:15px;margin-bottom:8px">ระดับงาน</h2>
+    <div class="ev-tiles" id="evCalc"></div>
+  </section>
+
+  <section class="card tablecard">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="font-size:15px">สูตรคำนวณ</h2><span class="small muted">แก้ตัวเลขแล้วกด Enter — ตารางด้านบนคำนวณใหม่ทันที (เฉพาะงานนี้)</span><button class="btn sm" id="reset" type="button" style="margin-left:auto">คืนค่าตั้งต้นทั้งหมด</button></div>
+    <div class="params" id="params"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="/plan.js?v=6"></script>
+</body>
+</html>

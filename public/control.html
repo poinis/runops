@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · ผู้ควบคุม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/app.css?v=25">
+<link rel="stylesheet" href="/control.css?v=6">
+</head>
+<body class="control">
+<header class="top">
+  <div class="brand">Run<span>Ops</span></div>
+  <nav data-evnav="ctl"></nav><script src="/evnav.js?v=5"></script>
+</header>
+
+<div class="ctl-page">
+  <div class="ctl-head">
+    <div class="ctl-head-l">
+      <div class="ctl-title"><h1>หน้าผู้ควบคุม</h1><span id="title" class="ctl-ev"></span></div>
+      <div class="sub" id="sub">ตรวจสถานะประจำจุดและเวลาเช็กอินล่าสุด</div>
+      <div class="daybar" id="dayBar" role="group" aria-label="เลือกวันที่จะดู"></div>
+      <div class="daynote" id="dayNote" hidden></div>
+    </div>
+    <div class="ctl-head-r"><div class="tiles ctl-tiles" id="tiles"></div></div>
+  </div>
+
+  <div class="ctl-body">
+    <aside class="ctl-side">
+      <div class="side-h"><b>เจ้าหน้าที่ประจำจุด</b><span class="small muted">กดเพื่อดูบนแผนที่</span></div>
+      <input id="q" class="search" placeholder="🔍 ค้นหารหัส ชื่อ หรือจุดยืน…">
+      <div class="pfilter" id="filters">
+        <button class="btn sm active" data-f="" type="button">ทุกจุด</button>
+        <button class="btn sm" data-f="waiting" type="button">ยังไม่มา</button>
+        <button class="btn sm" data-f="outside" type="button">นอกจุด</button>
+        <button class="btn sm" data-f="ready" type="button">พร้อม</button>
+        <button class="btn sm" data-f="empty" type="button">ไม่มีคน</button>
+      </div>
+      <div class="stkbox" id="stkbox" hidden></div>
+      <div class="incbox" id="incbox" hidden>
+        <div class="inchead"><b>🚨 เหตุการณ์ <span id="incCount"></span></b><button class="btn sm" id="incAll" type="button">ดูทั้งหมด</button></div>
+        <div class="inclist" id="inclist"></div>
+      </div>
+      <div class="groups" id="list"></div>
+      <div class="side-f"><span class="small muted" id="lastSync"></span></div>
+    </aside>
+
+    <section class="ctl-main">
+      <div class="tabs" id="tabs"><button class="active" data-tab="map" type="button">แผนที่ 3 มิติ</button><button data-tab="schem" type="button">ผังถนน + จุดยืน</button><button data-tab="print" type="button">🖨 พิมพ์ผัง</button></div>
+      <div class="mapwrap" id="mapPane">
+        <div id="map"></div>
+        <div class="vtools">
+          <a class="vt primary" id="goPres" href="#" target="_blank">▶ นำเสนอทีละจุด</a>
+          <button class="vt" id="fit" type="button">⤢ มุมภาพรวม</button>
+          <button class="vt" id="btn3d" type="button">◩ สลับ 2D / 3D</button>
+          <button class="vt" id="btnSat" type="button">🛰 ดาวเทียม</button>
+          <button class="vt" id="big" type="button">📺 จอใหญ่</button>
+        </div>
+        <div class="legend"><span><i style="background:#1e8e3e"></i>พร้อม</span><span><i style="background:#d98e04"></i>มาบางส่วน / นอกจุด</span><span><i style="background:#d23b3b"></i>ยังไม่มา</span><span><i style="background:#8a94a3"></i>ไม่มีคน</span></div>
+      </div>
+      <div class="schem" id="schemPane" hidden><div class="small muted">กำลังโหลดผัง…</div></div>
+      <div class="schem prn" id="printPane" hidden><div class="small muted">กำลังโหลดผัง…</div></div>
+
+      <div class="card-pt" id="sheet" hidden>
+        <div class="cp-head"><span class="cp-ava" id="shAva">👮</span><div class="cp-t"><b id="shCode"></b><div id="shName"></div><small id="shMeta"></small></div><button class="cp-x" id="shClose" type="button" title="ปิด">✕</button></div>
+        <div class="cp-body">
+          <div class="cp-status" id="shStatus"></div>
+          <div class="kv" id="shKv"></div>
+          <div id="shPeople" class="shPeople"></div>
+          <div class="row small"><a id="shTeam" class="btn sm" href="#">จัดคน / ย้ายคน</a><a id="shNav" class="btn sm" target="_blank" rel="noopener" href="#">🧭 นำทาง</a></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="timeline" id="timeline" hidden>
+    <div class="tl-h"><b>กำหนดการวันงาน</b> <span class="small muted" id="tlNote"></span></div>
+    <div class="tl-track" id="tlTrack"></div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden><img alt="รูปตอนเช็กอิน"><div class="small" id="lbCap"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="/routefx.js?v=2"></script>
+<script src="/teams.js?v=4"></script>
+<script src="/stock.js?v=1"></script>
+<script src="/satellite.js?v=1"></script>
+<script src="/control.js?v=29"></script>
+</body>
+</html>

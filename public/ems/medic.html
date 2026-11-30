@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="th" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ทีมแพทย์</title>
+<meta name="theme-color" content="#0b1120">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="/ems/em.css?v=4">
+<style>
+  .phone { padding-bottom: 40px; }
+  .teamsel { display: grid; gap: 8px; }
+  .teamsel button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--line-strong); background: var(--paper); text-align: left; }
+  .teamsel button.on { border-color: var(--medic); background: var(--medic-soft); }
+  .teamsel .dot { width: 40px; height: 40px; border-radius: 50%; background: var(--medic); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  .me { display: flex; align-items: center; gap: 12px; padding: 14px 0; }
+  .me .dot { width: 48px; height: 48px; border-radius: 50%; background: var(--medic); color: #fff; font-weight: 700; font-size: 18px; display: grid; place-items: center; }
+  .me .t { flex: 1; } .me .t b { display: block; font-size: 17px; }
+  .gps { font-size: 13px; color: var(--muted); } .gps.on { color: var(--green); }
+  .mycase { border: 2px solid var(--red); border-radius: var(--r-lg); padding: 16px; background: var(--paper); display: grid; gap: 12px; }
+  .mycase.onscene { border-color: var(--medic); } .mycase.transport { border-color: var(--blue); }
+  .mycase .who { font-size: 24px; font-weight: 700; }
+  .mycase .elapsed { font-size: 36px; }
+  .mycase .info { font-size: 15px; color: var(--muted); } .mycase .info b { color: var(--ink); }
+  .warn { color: var(--red); font-weight: 600; }
+  .calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cases { display: grid; gap: 8px; }
+  .inc { border: 1px solid var(--line); border-left: 5px solid var(--sev3); border-radius: 12px; padding: 10px 12px; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; background: var(--paper); }
+  .inc.sev1 { border-left-color: var(--red); } .inc.sev2 { border-left-color: var(--amber); }
+  .inc .who { font-weight: 700; grid-column: 1; } .inc .sym { color: var(--muted); font-size: 14px; }
+  .inc .elapsed { font-size: 22px; grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; }
+  .inc .meta { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  #map { height: 240px; }
+  .stepbtn { width: 100%; min-height: 64px; font-size: 20px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 40; display: grid; place-items: end center; }
+  .modal .card { width: 100%; max-width: 520px; border-radius: 18px 18px 0 0; max-height: 90vh; overflow: auto; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .btnrow { display: flex; gap: 8px; } .btnrow .btn { flex: 1; }
+  .offline { background: var(--amber-soft); color: var(--amber); padding: 8px 16px; font-size: 14px; text-align: center; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="offline" id="offline" hidden>ขาดการเชื่อมต่อ กำลังลองใหม่…</div>
+<main class="phone" id="login">
+  <header class="hero"><div class="small muted" id="l-ev">ทีมแพทย์</div><h1>เข้าประจำการ</h1><p>ใส่รหัสทีมแพทย์ที่ได้จากผู้จัด แล้วเลือกทีมของคุณ</p></header>
+  <div class="stack">
+    <label class="f">รหัสทีมแพทย์<input id="l-code" inputmode="numeric" autocomplete="one-time-code" placeholder="เช่น 4242"></label>
+    <div class="teamsel" id="l-teams"></div>
+    <button class="btn medic lg" id="l-go">เข้าประจำการ</button>
+    <p class="small muted">ขณะเปิดหน้านี้ เครื่องจะส่งตำแหน่งให้ศูนย์แพทย์ทุก 10 วินาที เพื่อให้ระบบส่งเคสที่ใกล้คุณที่สุด</p>
+  </div>
+</main>
+<main class="phone" id="app" hidden>
+  <div class="me"><div class="dot" id="m-code"></div><div class="t"><b id="m-name"></b><span class="gps" id="m-gps">GPS: รอสัญญาณ…</span></div><button class="btn sm" id="m-status"></button></div>
+  <div id="mycase"></div>
+  <section class="step"><h2>เคสที่เปิดอยู่ <small>ทุกทีม</small></h2><div class="cases" id="cases"></div></section>
+  <section class="step"><div id="map" class="map"></div></section>
+  <section class="step"><div class="btnrow"><button class="btn" id="m-new">เปิดเคสหน้างาน</button><a class="btn" id="m-hot" href="#">โทรหัวหน้าแพทย์</a></div><p class="small muted" style="margin:10px 0 0">ใช้ "เปิดเคสหน้างาน" เมื่อเจอผู้บาดเจ็บเองโดยไม่มีคนแจ้ง จะได้บันทึกเข้าระบบและสรุปงานได้ครบ</p><div class="btnrow" style="margin-top:14px"><button class="btn ghost sm" id="m-theme">แผนที่สว่าง</button><button class="btn ghost sm" id="m-logout">ออกจากทีม</button></div></section>
+</main>
+<div class="modal" id="modal" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script src="/ems/em.js?v=4"></script>
+<script>
+(async () => {
+  const { $, $$, html, raw, esc, api, toast, beep, thai, fmtSecs, elapsedSince, dist, SEVERITY, STATUS, TEAM_STATUS, OUTCOME, SYMPTOMS, sevTag, stTag, gmaps, geolocate } = EM;
+  const slug = location.pathname.split('/')[3];
+  const KEY = 'em_medic_' + slug;
+  let token = null, D = null, map, mapReady = false, markers = new Map(), teamMarkers = new Map(), myPos = null, seen = new Set(), selTeam = null, lastMine = null;
+  try { token = sessionStorage.getItem(KEY) || localStorage.getItem(KEY); } catch {}
+
+  // ---------- login ----------
+  const L = await api(`/api/ems/m/${slug}/teams`);
+  $('#l-ev').textContent = L.event.name; document.title = `ทีมแพทย์ · ${L.event.name}`;
+  $('#l-teams').innerHTML = L.teams.map((t) => `<button type="button" data-id="${t.id}"><span class="dot">${esc(t.code)}</span><div><b>${esc(t.name)}</b><br><span class="small muted">${TEAM_STATUS[t.status] || ''}</span></div></button>`).join('');
+  $$('#l-teams button').forEach((b) => b.onclick = () => { selTeam = +b.dataset.id; $$('#l-teams button').forEach((x) => x.classList.toggle('on', x === b)); });
+  $('#l-go').onclick = async () => { if (!selTeam) return toast('เลือกทีมก่อน', true); try { const r = await api(`/api/ems/m/${slug}/login`, { body: { code: $('#l-code').value, team_id: selTeam } }); token = r.token; try { localStorage.setItem(KEY, token); } catch {} beep('ok'); start(); } catch (e) { toast(e.message, true); } };
+  if (token) { window.EM_TOKEN = token; try { await api('/api/ems/m/state'); start(); } catch { token = null; } }
+
+  // ---------- app ----------
+  async function start() {
+    window.EM_TOKEN = token; $('#login').hidden = true; $('#app').hidden = false;
+    await load(); D.incidents.forEach((i) => seen.add(i.id)); connect(); gpsLoop(); setInterval(load, 20000);
+    $('#m-hot').href = D.event.hotline ? 'tel:' + D.event.hotline : '#';
+  }
+  async function load() { try { D = await api('/api/ems/m/state'); $('#offline').hidden = true; render(); } catch (e) { $('#offline').hidden = false; if (/401/.test(e.message) || /เข้าสู่ระบบ/.test(e.message)) logout(); } }
+  function logout() { try { localStorage.removeItem(KEY); } catch {} location.reload(); }
+  $('#m-logout').onclick = logout;
+  function render() {
+    const t = D.team; $('#m-code').textContent = t.code; $('#m-name').textContent = t.name;
+    const st = $('#m-status'); st.textContent = t.status === 'available' ? 'ว่าง · กดพัก' : t.status === 'offduty' ? 'พักอยู่ · กดกลับเข้าประจำการ' : TEAM_STATUS[t.status];
+    st.disabled = !['available', 'offduty'].includes(t.status);
+    st.onclick = async () => { try { await api('/api/ems/m/status', { body: { status: t.status === 'available' ? 'offduty' : 'available' } }); load(); } catch (e) { toast(e.message, true); } };
+    const mine = D.incidents.find((i) => i.mine && i.status !== 'closed');
+    renderMine(mine);
+    const others = D.incidents.filter((i) => i.status !== 'closed' && !(mine && i.id === mine.id));
+    $('#cases').innerHTML = others.length ? others.map((i) => `<div class="inc sev${i.severity}"><div class="who">${esc(i.bib ? 'BIB ' + i.bib : 'ไม่ทราบบิบ')}${i.runner_name ? ` <span class="small muted">${esc(i.runner_name)}</span>` : ''}</div><div class="elapsed num" data-t="${i.created_at}">${fmtSecs(elapsedSince(i.created_at))}</div><div class="sym">${esc(i.symptoms.join(', ') || i.note || '')}</div><div class="meta">${sevTag(i.severity).s}${stTag(i.status).s}${i.team_code ? `<span class="tag team">${esc(i.team_code)}</span>` : ''}${i.km_mark != null ? `<span class="tag">กม. ${i.km_mark}</span>` : ''}${myPos && i.lat != null ? `<span class="tag">ห่าง ${dist(hav(myPos, i))}</span>` : ''}${!mine && ['new', 'assigned'].includes(i.status) ? `<button class="btn sm medic" data-take="${i.id}">รับเคสนี้</button>` : ''}</div></div>`).join('') : '<p class="muted small" style="margin:0">ไม่มีเคสอื่นเปิดอยู่</p>';
+    $$('[data-take]').forEach((b) => b.onclick = () => act(+b.dataset.take, 'accept'));
+    if (mapReady) drawAll();
+  }
+  const hav = (a, b) => { const R = 6371000, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r; const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(s)); };
+  function renderMine(i) {
+    const el = $('#mycase');
+    if (!i) { lastMine = null; el.innerHTML = `<div class="card" style="text-align:center;padding:26px"><div class="muted">ยังไม่มีเคสของทีมนี้</div><div class="small muted">เมื่อมีคนแจ้งเหตุใกล้คุณ จะมีเสียงเตือนและปุ่มรับเรื่องขึ้นตรงนี้</div></div>`; return; }
+    if (lastMine !== i.id && ['assigned'].includes(i.status)) beep('alert'); lastMine = i.id;
+    const needAccept = i.status === 'assigned';
+    el.innerHTML = html`<div class="mycase ${i.status}">
+      <div class="row" style="align-items:center"><div><div class="who">${i.bib ? 'BIB ' + i.bib : 'ไม่ทราบบิบ'}</div><div>${sevTag(i.severity)} ${stTag(i.status)}</div></div><div class="elapsed num" data-t="${i.created_at}" style="text-align:right;flex:0 0 auto">${fmtSecs(elapsedSince(i.created_at))}</div></div>
+      <div class="info"><b>${i.symptoms.join(', ') || 'ไม่ระบุอาการ'}</b>${i.note ? raw('<br>' + esc(i.note)) : ''}<br>${i.runner_name ? raw(`<b>${esc(i.runner_name)}</b>${i.age ? ' · ' + i.age + ' ปี' : ''}${i.gender ? ' · ' + esc(i.gender) : ''}${i.blood ? ' · เลือด ' + esc(i.blood) : ''}<br>`) : ''}${i.conditions ? raw(`<span class="warn">โรคประจำตัว: ${esc(i.conditions)}</span><br>`) : ''}${i.km_mark != null ? `กม. ${i.km_mark}` : ''}${i.point_name ? ` · ใกล้ ${i.point_code || ''} ${i.point_name}` : ''}${myPos && i.lat != null ? ` · ห่างคุณ ${dist(hav(myPos, i))}` : ''}</div>
+      ${needAccept ? raw(`<button class="btn medic stepbtn" data-a="accept">รับเรื่อง กำลังไป</button><button class="btn ghost sm" data-a="decline">รับไม่ได้ ส่งทีมอื่น</button>`) : ''}
+      ${i.status === 'accepted' ? raw(`<button class="btn medic stepbtn" data-a="onscene">ถึงตัวผู้บาดเจ็บแล้ว</button>`) : ''}
+      ${['onscene', 'transport'].includes(i.status) ? raw(`<div class="btnrow">${i.status === 'onscene' ? '<button class="btn" data-a="transport">นำส่ง รพ.</button>' : ''}<button class="btn green" data-a="close">ปิดเคส</button></div><button class="btn sm" data-a="vitals">บันทึกอาการ/สัญญาณชีพ</button>`) : ''}
+      <div class="calls">${i.reporter_phone ? raw(`<a class="btn call" href="tel:${esc(i.reporter_phone)}">โทรผู้แจ้ง</a>`) : ''}${i.runner_phone && i.runner_phone !== i.reporter_phone ? raw(`<a class="btn call" href="tel:${esc(i.runner_phone)}">โทรนักวิ่ง</a>`) : ''}${i.emergency_phone ? raw(`<a class="btn" href="tel:${esc(i.emergency_phone)}">โทรญาติ</a>`) : ''}${i.lat != null ? raw(`<a class="btn" target="_blank" href="${gmaps(i.lat, i.lng)}">นำทาง</a>`) : ''}</div>
+      ${i.photo ? raw(`<img src="/api/ems/m/incidents/${i.id}/photo?token=${encodeURIComponent(token)}" style="width:100%;border-radius:10px" alt="รูปจากผู้แจ้ง">`) : ''}
+    </div>`;
+    $$('[data-a]', el).forEach((b) => b.onclick = () => act(i.id, b.dataset.a, i));
+  }
+  async function act(id, a, i) {
+    try {
+      if (a === 'decline') { const reason = prompt('เหตุผลที่รับไม่ได้ (เช่น ติดเคสอื่น / ไกลเกิน)'); if (reason === null) return; await api(`/api/ems/m/incidents/${id}/decline`, { body: { reason } }); }
+      else if (a === 'transport') { const hospital = prompt('นำส่งโรงพยาบาล', D.event.hospital || ''); if (hospital === null) return; await api(`/api/ems/m/incidents/${id}/transport`, { body: { hospital } }); }
+      else if (a === 'close') return closeModal(i);
+      else if (a === 'vitals') return vitalsModal(i);
+      else await api(`/api/ems/m/incidents/${id}/${a}`, { body: {} });
+      beep('ok'); load();
+    } catch (e) { toast(e.message, true); }
+  }
+  function closeModal(i) {
+    const m = $('#modal'); m.hidden = false;
+    m.innerHTML = html`<div class="card stack"><h2>ปิดเคส ${i.bib ? 'BIB ' + i.bib : ''}</h2>
+      <label class="f">ผลการดูแล<select id="c-outcome">${raw(Object.entries(OUTCOME).filter(([k]) => k !== 'auto_closed').map(([k, v]) => `<option value="${k}" ${k === (i.status === 'transport' ? 'transport' : 'treated') ? 'selected' : ''}>${v}</option>`).join(''))}</select></label>
+      <label class="f">โรงพยาบาล (ถ้าส่ง)<input id="c-hosp" value="${i.hospital || ''}" placeholder="${D.event.hospital || ''}"></label>
+      <label class="f">บันทึกการรักษา<textarea id="c-treat" rows="4" placeholder="อาการที่พบ · สัญญาณชีพ · สิ่งที่ทำ · คำแนะนำ">${i.treatment || ''}</textarea></label>
+      <div class="btnrow"><button class="btn" id="c-cancel">ยกเลิก</button><button class="btn green" id="c-ok">ปิดเคส</button></div></div>`;
+    $('#c-cancel').onclick = () => { m.hidden = true; };
+    $('#c-ok').onclick = async () => { try { await api(`/api/ems/m/incidents/${i.id}/close`, { body: { outcome: $('#c-outcome').value, hospital: $('#c-hosp').value, treatment: $('#c-treat').value } }); m.hidden = true; beep('ok'); load(); } catch (e) { toast(e.message, true); } };
+  }
+  function vitalsModal(i) {
+    const m = $('#modal'); m.hidden = false;
+    m.innerHTML = html`<div class="card stack"><h2>บันทึกอาการ</h2>
+      <label class="f">สัญญาณชีพ / อาการตอนนี้<input id="v-text" placeholder="เช่น BP 110/70 HR 98 SpO2 97% รู้ตัวดี"></label>
+      <label class="f">ปรับระดับ<select id="v-sev"><option value="">คงเดิม</option><option value="1">ฉุกเฉิน</option><option value="2">เร่งด่วน</option><option value="3">ทั่วไป</option></select></label>
+      <div class="btnrow"><button class="btn" id="v-cancel">ยกเลิก</button><button class="btn medic" id="v-ok">บันทึก</button></div></div>`;
+    $('#v-cancel').onclick = () => { m.hidden = true; };
+    $('#v-ok').onclick = async () => { try { await api(`/api/ems/m/incidents/${i.id}/vitals`, { body: { text: $('#v-text').value, severity: $('#v-sev').value || null } }); m.hidden = true; load(); } catch (e) { toast(e.message, true); } };
+  }
+  $('#m-new').onclick = () => {
+    const m = $('#modal'); m.hidden = false; let sev = 2;
+    m.innerHTML = html`<div class="card stack"><h2>เปิดเคสหน้างาน</h2>
+      <label class="f">BIB (ถ้ามี)<input id="n-bib" inputmode="numeric"></label>
+      <div class="btnrow" id="n-sev"><button class="btn sm" data-s="1">ฉุกเฉิน</button><button class="btn sm red" data-s="2">เร่งด่วน</button><button class="btn sm" data-s="3">ทั่วไป</button></div>
+      <div class="chips" id="n-chips">${raw(SYMPTOMS.map(([s]) => `<button type="button" class="chip" aria-pressed="false">${s}</button>`).join(''))}</div>
+      <label class="f">รายละเอียด<input id="n-note"></label>
+      <p class="small muted" style="margin:0">ตำแหน่ง = GPS ของคุณตอนนี้${myPos ? '' : ' (ยังไม่มีสัญญาณ จะบันทึกโดยไม่มีพิกัด)'}</p>
+      <div class="btnrow"><button class="btn" id="n-cancel">ยกเลิก</button><button class="btn medic" id="n-ok">เปิดเคส</button></div></div>`;
+    $$('#n-sev button').forEach((b) => b.onclick = () => { sev = +b.dataset.s; $$('#n-sev button').forEach((x) => x.classList.toggle('red', x === b)); });
+    $$('#n-chips .chip').forEach((c) => c.onclick = () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'));
+    $('#n-cancel').onclick = () => { m.hidden = true; };
+    $('#n-ok').onclick = async () => { try { await api('/api/ems/m/report', { body: { bib: $('#n-bib').value, severity: sev, symptoms: $$('#n-chips .chip[aria-pressed="true"]').map((c) => c.textContent), note: $('#n-note').value, lat: myPos?.lat, lng: myPos?.lng } }); m.hidden = true; beep('ok'); load(); } catch (e) { toast(e.message, true); } };
+  };
+  setInterval(() => $$('.elapsed[data-t]').forEach((el) => { el.textContent = fmtSecs(elapsedSince(el.dataset.t)); const s = elapsedSince(el.dataset.t); el.classList.toggle('warn', s > 180 && s <= 600); el.classList.toggle('late', s > 600); }), 1000);
+
+  // ---------- GPS ส่งทุก 10 วิ ----------
+  async function gpsLoop() {
+    const p = await geolocate({ timeout: 9000 });
+    if (p) { myPos = p; $('#m-gps').textContent = `GPS: ส่งแล้ว ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} (±${Math.round(p.accuracy_m)} ม.)`; $('#m-gps').className = 'gps on'; try { await api('/api/ems/m/pos', { body: p }); } catch {} if (mapReady) drawMe(); }
+    else { $('#m-gps').textContent = 'GPS: ไม่ได้ตำแหน่ง ตรวจสิทธิ์ Location ของเบราว์เซอร์'; $('#m-gps').className = 'gps'; }
+    setTimeout(gpsLoop, 10000);
+  }
+
+  // ---------- แผนที่ ----------
+  let meMarker;
+  function initMap() {
+    EM.setTheme(EM.theme());
+    map = new maplibregl.Map({ container: 'map', style: EM.MAP_STYLE[EM.theme()], center: D.event.center || [100.5, 13.75], zoom: D.event.zoom || 13, attributionControl: { compact: true } });
+    const addRoutes = () => { for (const r of D.routes) if (r.coords && !map.getSource('r' + r.id)) { map.addSource('r' + r.id, { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: r.coords } } }); map.addLayer({ id: 'r' + r.id, type: 'line', source: 'r' + r.id, paint: { 'line-color': r.color, 'line-width': 3, 'line-opacity': .85 } }); } };
+    $('#m-theme').textContent = EM.theme() === 'night' ? 'แผนที่สว่าง' : 'แผนที่มืด';
+    $('#m-theme').onclick = () => { const t = EM.theme() === 'night' ? 'day' : 'night'; EM.setTheme(t); $('#m-theme').textContent = t === 'night' ? 'แผนที่สว่าง' : 'แผนที่มืด'; map.once('style.load', addRoutes); map.setStyle(EM.MAP_STYLE[t], { diff: false }); };
+    map.on('load', () => { mapReady = true; for (const r of D.routes) if (r.coords) { map.addSource('r' + r.id, { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: r.coords } } }); map.addLayer({ id: 'r' + r.id, type: 'line', source: 'r' + r.id, paint: { 'line-color': r.color, 'line-width': 3, 'line-opacity': .85 } }); }
+      for (const p of D.points) if (p.lng != null && p.kind !== 'water') { const el = document.createElement('div'); el.className = 'mk pt ' + p.kind; el.innerHTML = `<div class="sq">${esc(p.code || '')}</div>`; new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map); }
+      drawAll(); drawMe(); });
+  }
+  function drawAll() {
+    const live = new Set();
+    for (const i of D.incidents) { if (i.lat == null || i.status === 'closed') continue; live.add(i.id); let m = markers.get(i.id); const cls = `mk ic sev${i.severity} ${['new', 'assigned'].includes(i.status) ? 'new' : ''}`;
+      if (!m) { const el = document.createElement('div'); el.className = cls; el.innerHTML = `<div class="pin"><span>${esc(EM.pinLabel(i.bib))}</span></div>`; m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([i.lng, i.lat]).addTo(map); markers.set(i.id, m); } else { EM.setMk(m, cls); m.setLngLat([i.lng, i.lat]); } }
+    for (const [id, m] of markers) if (!live.has(id)) { m.remove(); markers.delete(id); }
+    for (const t of D.teams) { if (t.id === D.team.id) continue; const p = t.lng != null ? [t.lng, t.lat] : t.base_lng != null ? [t.base_lng, t.base_lat] : null; let m = teamMarkers.get(t.id); if (!p) continue; const cls = `mk team ${t.status === 'available' ? '' : t.status === 'offduty' ? 'offduty' : 'busy'}`; if (!m) { const el = document.createElement('div'); el.className = cls; el.innerHTML = `<div class="dot">${esc(t.code)}</div>`; m = new maplibregl.Marker({ element: el }).setLngLat(p).addTo(map); teamMarkers.set(t.id, m); } else { EM.setMk(m, cls); m.setLngLat(p); } }
+    const mine = D.incidents.find((i) => i.mine && i.status !== 'closed');
+    if (mine && mine.lat != null) { const b = new maplibregl.LngLatBounds([mine.lng, mine.lat], [mine.lng, mine.lat]); if (myPos) b.extend([myPos.lng, myPos.lat]); map.fitBounds(b, { padding: 50, maxZoom: 16, duration: 500 }); }
+  }
+  function drawMe() { if (!myPos) return; if (!meMarker) { const el = document.createElement('div'); el.className = 'mk team'; el.innerHTML = `<div class="dot" style="background:#fff;color:var(--medic);border-color:var(--medic)">${esc(D.team.code)}</div>`; meMarker = new maplibregl.Marker({ element: el }).setLngLat([myPos.lng, myPos.lat]).addTo(map); } else meMarker.setLngLat([myPos.lng, myPos.lat]); }
+  function connect() {
+    initMap();
+    const es = new EventSource(`/api/ems/stream/${slug}?token=${encodeURIComponent(token)}`);
+    es.onopen = () => { $('#offline').hidden = true; };
+    es.onerror = () => { $('#offline').hidden = false; };
+    es.addEventListener('incident', (e) => { const i = JSON.parse(e.data); i.symptoms = JSON.parse(i.symptoms_json || '[]'); i.mine = i.team_id === D.team.id; const k = D.incidents.findIndex((x) => x.id === i.id); if (k < 0) D.incidents.unshift(i); else D.incidents[k] = i; if (!seen.has(i.id)) { seen.add(i.id); if (!i.mine) beep('soft'); } render(); });
+    es.addEventListener('teams', (e) => { D.teams = JSON.parse(e.data); const me = D.teams.find((t) => t.id === D.team.id); if (me) D.team = { ...D.team, ...me }; render(); });
+  }
+})();
+</script>
+</body>
+</html>

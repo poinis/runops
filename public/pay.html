@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · โต๊ะจ่ายเงินสด</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+/* โต๊ะจ่ายเงินสดหน้างาน: มือถือ/แท็บเล็ต · ค้นชื่อ → ดูรูปให้ตรงตัว → ยืนยันจ่าย */
+.pay { max-width: 720px; margin: 0 auto; padding: 16px max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); display: grid; gap: 12px; }
+.pay h1 { font-size: 20px; margin: 0; }
+.sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sum > div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.sum b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; } .sum span { font-size: 12.5px; color: var(--muted); }
+.sum .cash b { color: #15803d; } .sum .due b { color: #b45309; }
+.pay input, .pay select { font: inherit; font-size: 16px; border: 1px solid var(--line-strong, #c9d0db); border-radius: 10px; padding: 10px 12px; width: 100%; background: #fff; min-width: 0; }
+.row { display: flex; gap: 8px; align-items: center; } .row > * { flex: 1; } .row label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.tabs { display: flex; gap: 6px; } .tabs button { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--muted); font: inherit; font-size: 15px; }
+.tabs button.active { background: #1e4fb8; border-color: #1e4fb8; color: #fff; font-weight: 600; }
+.p { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.p.paid { background: #f3faf5; border-color: #a9d8b4; }
+.p img, .p .ph { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #eef2f8; display: grid; place-items: center; font-size: 24px; }
+.p b { font-size: 17px; } .p small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.p .warn { color: #b45309; } .p .done { color: #15803d; font-weight: 600; }
+.p .btn { white-space: nowrap; }
+.ctb.medic { background: #fee2e2 !important; color: #991b1b !important; }
+.ctb { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: #ede9fe; color: #5b21b6; vertical-align: middle; } .ctb.staff { background: #e0f2fe; color: #075985; }
+.cs-bg { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: grid; align-items: end; z-index: 50; }
+.cs-sheet { background: #fff; border-radius: 20px 20px 0 0; padding: 20px max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: grid; gap: 12px; max-width: 560px; width: 100%; margin: 0 auto; }
+.cs-sheet, .cs-sheet * { box-sizing: border-box; }
+.cs-sheet input { font: inherit; font-size: 16px; border: 1px solid var(--line-strong, #c9d0db); border-radius: 10px; padding: 10px 12px; width: 100%; background: #fff; }
+.cs-sheet label { display: grid; gap: 4px; }
+.cs-sheet .who { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; }
+.cs-sheet .who img, .cs-sheet .who .ph { width: 96px; height: 96px; border-radius: 16px; object-fit: cover; background: #eef2f8; display: grid; place-items: center; font-size: 40px; }
+.cs-sheet .who b { font-size: 20px; display: block; } .cs-sheet .who small { color: var(--muted); display: block; }
+.cs-sheet input.amt { font-size: 32px; font-weight: 700; text-align: center; }
+.cs-sheet .big { padding: 16px; font-size: 18px; }
+.err { color: #b91c1c; font-size: 14px; min-height: 1.2em; }
+.empty { text-align: center; color: var(--muted); padding: 24px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div><nav data-evnav="team"></nav><script src="/evnav.js?v=5"></script></header>
+<main class="pay">
+  <div><h1 id="title">💵 โต๊ะจ่ายเงินสด</h1><div class="small muted" id="sub">ค้นชื่อหรือเบอร์ ดูรูปให้ตรงตัว แล้วกดจ่าย</div></div>
+  <div id="deny" class="card" hidden></div>
+  <div id="ui" hidden style="display:grid;gap:12px">
+    <div class="sum"><div class="cash"><b id="sCash">0</b><span id="sCashN">จ่ายสดแล้ว</span></div><div class="due"><b id="sDue">0</b><span>มาทำงาน ยังไม่จ่าย</span></div><div><b id="sAll">0</b><span>คนทั้งหมด</span></div></div>
+    <div class="row"><label>ยอด Staff / คน<input id="defStaff" inputmode="decimal" placeholder="ยังไม่ตั้ง"></label><label>ยอด กยส. / คน<input id="defKys" inputmode="decimal" placeholder="ยังไม่ตั้ง"></label></div>
+    <div class="small muted" style="margin-top:-6px">ใช้กับคนที่ยังไม่ได้ตั้งยอดรายคน · ยอดจริงแก้ได้ตอนกดจ่าย</div>
+    <div class="row"><label>จุด<select id="pt"><option value="">ทุกจุด</option></select></label><label>ประเภท<select id="ty"><option value="">ทุกประเภท</option><option value="staff">Staff</option><option value="kys">กยส.</option></select></label></div>
+    <input id="q" type="search" placeholder="🔍 ค้นชื่อ เบอร์ หรือมหาวิทยาลัย" autocomplete="off">
+    <div class="tabs" id="tabs"><button class="active" data-f="due" type="button">ยังไม่จ่าย</button><button data-f="paid" type="button">จ่ายแล้ว</button><button data-f="" type="button">ทั้งหมด</button></div>
+    <div id="list" style="display:grid;gap:8px"></div>
+    <div class="small muted" id="lastSync" style="text-align:center"></div>
+  </div>
+</main>
+<div class="cs-bg" id="sheet" hidden><div class="cs-sheet" role="dialog" aria-modal="true" aria-labelledby="shName">
+  <div class="who"><span id="shPic"></span><div><b id="shName"></b><small id="shInfo"></small></div></div>
+  <div class="small muted" style="text-align:center">ตรวจหน้าให้ตรงรูปก่อนจ่าย</div>
+  <label class="small muted">จำนวนเงิน (บาท)<input id="shAmt" class="amt" inputmode="decimal"></label>
+  <input id="shNote" placeholder="หมายเหตุ (ถ้ามี) เช่น จ่ายแทนเพื่อน">
+  <div class="err" id="shErr"></div>
+  <button class="btn primary big" id="shOk" type="button">💵 ยืนยันจ่ายเงินสด</button>
+  <button class="btn big" id="shCancel" type="button">ยกเลิก</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<script src="/pay.js?v=2"></script>
+</body>
+</html>

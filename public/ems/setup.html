@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · ตั้งค่าระบบแพทย์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=21">
+<style>
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+.box h2 { font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.box h2 .r { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.span2 { grid-column: 1 / -1; }
+.wrapx { overflow-x: auto; }
+table.tm { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
+table.tm th { text-align: left; font-weight: 500; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--line); }
+table.tm td { padding: 5px 6px; border-bottom: 1px solid var(--line); }
+table.tm input, table.tm select { width: 100%; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; font-size: 13px; }
+table.tm td.c { width: 70px; } table.tm td.k { width: 120px; } table.tm td.x { width: 40px; text-align: center; }
+.hero { background: #fff1f0; border: 1px solid #f6c9c4; border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
+.hero h2 { color: #b42318; }
+.links { display: grid; gap: 8px; }
+.copyrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.copyrow code { background: var(--panel-2, #f3f5f9); padding: 4px 8px; border-radius: 6px; font-size: 13px; word-break: break-all; }
+.copyrow b { min-width: 170px; }
+.code { font-size: 22px; font-weight: 700; letter-spacing: .2em; color: #b42318; }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div>
+  <nav data-evnav="med"></nav><script src="/evnav.js?v=5"></script></header>
+<main class="page">
+  <div class="head"><div><h1 id="title">ระบบแพทย์ฉุกเฉิน</h1><div class="small muted" id="sub"></div></div></div>
+
+  <section class="hero" id="off" hidden>
+    <h2>🚑 ระบบแพทย์ฉุกเฉินของงานนี้</h2>
+    <div>นักวิ่งสแกน QR หลังบิบแจ้งเหตุพร้อม GPS · ระบบส่งทีมแพทย์ที่ใกล้และว่างที่สุดให้อัตโนมัติ (ไม่รับใน 60 วิ ส่งทีมถัดไป) · ศูนย์แพทย์ดูแผนที่ทีมและเคสสด · สตาฟกด "นักวิ่งบาดเจ็บ" ในหน้าเช็กอิน = เปิดเคสแพทย์ทันที</div>
+    <div class="small muted">ใช้เส้นทางและจุดของงานนี้ ไม่ต้องตั้งซ้ำ · จุดฝ่ายแพทย์ใช้เป็นที่ตั้งทีมแพทย์</div>
+    <div><button class="btn primary" id="enable" type="button">เปิดระบบแพทย์ในงานนี้</button></div>
+  </section>
+
+  <div id="on" hidden style="display:grid;gap:16px">
+    <section class="box">
+      <h2>ข้อมูลศูนย์แพทย์ <span class="r"><button class="btn primary sm" id="saveEv" type="button">บันทึก</button></span></h2>
+      <div class="grid2">
+        <label class="f">สถานะ <select id="status"><option value="draft">ทดสอบ (รับแจ้งได้ทุกเวลา)</option><option value="live">วันงานจริง (รับแจ้งตามเวลา)</option><option value="done">จบงาน (ปิดรับแจ้ง)</option></select></label>
+        <label class="f">รหัสเข้าแอปทีมแพทย์ <input id="medic_code" maxlength="12"></label>
+        <label class="f">เปิดรับแจ้ง <input id="open_time" type="time"></label>
+        <label class="f">ปิดรับแจ้ง <input id="close_time" type="time"></label>
+        <label class="f">สายด่วนหัวหน้าแพทย์ <input id="hotline" inputmode="tel" placeholder="โชว์ทุกหน้าแจ้งเหตุ"></label>
+        <label class="f">ไม่รับใน (วินาที) → ส่งทีมถัดไป <input id="accept_timeout_s" type="number" min="15"></label>
+        <label class="f">โรงพยาบาลหลัก <input id="hospital"></label>
+        <label class="f">เบอร์โรงพยาบาล <input id="hospital_phone" inputmode="tel"></label>
+        <label class="f span2">ข้อความหน้า QR นอกเวลางาน <input id="public_note" placeholder="เช่น ระบบเปิดวันงาน 29 พ.ย. ตั้งแต่ 01:00 น. กรณีฉุกเฉินโทร 1669"></label>
+      </div>
+      <div class="small muted" id="winNote"></div>
+    </section>
+
+    <section class="box">
+      <h2>ทีมแพทย์ <span class="small muted" id="tmSum"></span>
+        <span class="r"><button class="btn sm" id="fromPts" type="button">สร้างจากจุดฝ่ายแพทย์</button><button class="btn sm" id="addTm" type="button">+ ทีม</button><button class="btn primary sm" id="saveTm" type="button">บันทึกทีม</button></span></h2>
+      <div class="wrapx"><table class="tm"><thead><tr><th>รหัส</th><th>ชื่อทีม</th><th>ประเภท</th><th>เบอร์</th><th>สมาชิก</th><th>ที่ตั้ง (จุดในงาน)</th><th>ใช้งาน</th><th></th></tr></thead><tbody id="tms"></tbody></table></div>
+      <div class="small muted">ระบบส่งเคสให้ทีมที่ "ว่าง" และใกล้ที่สุด (ใช้ GPS สดจากแอปทีมแพทย์ ถ้าไม่มีใช้ที่ตั้ง) · ทีมเข้าแอปด้วยรหัสด้านบน แล้วเลือกชื่อทีม</div>
+    </section>
+
+    <section class="box">
+      <h2>รายชื่อนักวิ่ง (ข้อมูลสุขภาพ) <span class="small muted" id="rnSum"></span>
+        <span class="r"><label class="btn sm" for="rnFile">⬆ นำเข้า Excel / CSV</label><button class="btn sm" id="rnClear" type="button">ลบทั้งหมด</button></span></h2>
+      <input type="file" id="rnFile" accept=".xlsx,.csv" hidden>
+      <div class="small muted">คอลัมน์: BIB (ต้องมี), ชื่อ, เบอร์, อายุ, เพศ, กรุ๊ปเลือด, โรคประจำตัว/ยาที่แพ้, ผู้ติดต่อฉุกเฉิน, เบอร์ฉุกเฉิน, ระยะ — ทีมแพทย์เห็นข้อมูลเหล่านี้เมื่อแจ้งเหตุด้วยเลขบิบ</div>
+    </section>
+
+    <section class="box">
+      <h2>ลิงก์ที่ใช้</h2>
+      <div class="links" id="links"></div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2800); };
+const api = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname); throw new Error('login'); } if (!r.ok) throw new Error(j.error || r.status); return j; };
+const ID = Number(location.pathname.split('/')[3]);
+const F = ['status', 'medic_code', 'open_time', 'close_time', 'hotline', 'accept_timeout_s', 'hospital', 'hospital_phone', 'public_note'];
+const KIND = { foot: '🚶 เดินเท้า', moto: '🏍 มอเตอร์ไซค์', bike: '🚲 จักรยาน', ambulance: '🚑 รถพยาบาล' };
+let D = null, teams = [];
+async function load() {
+  D = await api(`/api/ems/events/${ID}/setup`);
+  $('#title').textContent = '🚑 ระบบแพทย์ · ' + D.event.name; $('#sub').textContent = D.event.date || '';
+  $('#off').hidden = D.enabled; $('#on').hidden = !D.enabled; $('#on').style.display = D.enabled ? 'grid' : 'none';
+  if (!D.enabled) return;
+  F.forEach((k) => { $('#' + k).value = D.event[k] ?? ''; });
+  $('#winNote').textContent = D.event.status === 'draft' ? 'โหมดทดสอบ: หน้าแจ้งเหตุรับเรื่องได้ทุกเวลา มีแถบเหลือง "ทดสอบ" · เปลี่ยนเป็น "วันงานจริง" ก่อนวันงาน' : `รับแจ้งตั้งแต่วันก่อนงาน ถึง 2 ชม. หลังเวลาปิด (${D.event.close_time || '-'} น.)`;
+  teams = D.teams.map((t) => ({ ...t })); renderTeams();
+  $('#rnSum').textContent = `${D.n_runners.toLocaleString('th-TH')} คน`;
+  renderLinks();
+}
+function renderTeams() {
+  const pts = D.points.filter((p) => p.lng != null);
+  const opt = (sel) => '<option value="">— ไม่ระบุ —</option>' + pts.map((p) => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${p.team === 'medical' || p.kind === 'medical' ? '✚ ' : ''}${esc(p.code || '')} ${esc(p.name)}</option>`).join('');
+  $('#tms').innerHTML = teams.map((t, i) => `<tr data-i="${i}"><td class="c"><input data-f="code" value="${esc(t.code)}"></td><td><input data-f="name" value="${esc(t.name)}"></td>
+    <td class="k"><select data-f="kind">${Object.entries(KIND).map(([k, v]) => `<option value="${k}" ${t.kind === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+    <td><input data-f="phone" value="${esc(t.phone || '')}" inputmode="tel"></td><td><input data-f="members" value="${esc(t.members || '')}" placeholder="ชื่อในทีม"></td>
+    <td><select data-f="base_point_id">${opt(t.base_point_id)}</select></td><td class="x"><input type="checkbox" data-f="active" ${t.active !== 0 && t.active !== false ? 'checked' : ''}></td><td class="x"><button class="btn sm" data-del type="button">✕</button></td></tr>`).join('')
+    || '<tr><td colspan="8" class="muted">ยังไม่มีทีม · กด "สร้างจากจุดฝ่ายแพทย์" หรือ "+ ทีม"</td></tr>';
+  $('#tmSum').textContent = teams.length ? `${teams.length} ทีม` : '';
+  $('#tms').querySelectorAll('tr[data-i]').forEach((tr) => { const t = teams[+tr.dataset.i];
+    tr.querySelectorAll('[data-f]').forEach((el) => el.onchange = () => { const f = el.dataset.f; t[f] = el.type === 'checkbox' ? el.checked : f === 'base_point_id' ? (+el.value || null) : el.value.trim(); });
+    tr.querySelector('[data-del]').onclick = () => { teams.splice(+tr.dataset.i, 1); renderTeams(); }; });
+}
+function renderLinks() {
+  const o = location.origin, rows = [
+    ['ศูนย์แพทย์ (จอผู้ควบคุม)', `${o}/ems/d/${ID}`, 'เปิดบนคอม/ทีวีที่ศูนย์ · ต้องเข้าระบบ RunOps (สิทธิ์ ศูนย์แพทย์ หรือ คุมวันงาน)'],
+    ['แอปทีมแพทย์ (มือถือ)', `${o}/ems/m/${ID}`, `รหัส <span class="code">${esc(D.event.medic_code)}</span> แล้วเลือกทีม · เปิดค้างไว้เพื่อส่ง GPS`],
+    ['QR กลาง (ป้าย/จุดน้ำ)', `${o}/ems/r/${ID}`, 'ใครเห็นเหตุก็แจ้งได้ กรอกบิบเอง'],
+    ['QR หลังบิบ (พิมพ์)', `${o}/ems/admin/${ID}/qr`, 'พิมพ์ QR ตามรายชื่อนักวิ่งที่นำเข้า'],
+    ['สรุปงานแพทย์', `${o}/ems/d/${ID}/report`, 'เวลาตอบสนอง อาการ แผนที่ CSV'],
+  ];
+  $('#links').innerHTML = rows.map(([t, u, n]) => `<div class="copyrow"><b>${t}</b><code>${u}</code><a class="btn sm" href="${u}" target="_blank" rel="noopener">เปิด</a><button class="btn sm" data-copy="${u}" type="button">คัดลอก</button><span class="small muted">${n}</span></div>`).join('');
+  $('#links').querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('คัดลอกแล้ว'); } catch { window.prompt('คัดลอกลิงก์:', b.dataset.copy); } });
+}
+$('#enable').onclick = async () => { try { await api(`/api/ems/events/${ID}/setup`, 'PUT', {}); toast('เปิดระบบแพทย์แล้ว'); await load(); } catch (e) { toast(e.message); } };
+$('#saveEv').onclick = async () => { const b = {}; F.forEach((k) => b[k] = $('#' + k).value.trim()); try { await api(`/api/ems/events/${ID}/setup`, 'PUT', b); toast('บันทึกแล้ว'); load(); } catch (e) { toast(e.message); } };
+$('#addTm').onclick = () => { teams.push({ code: 'M' + (teams.length + 1), name: '', kind: 'foot', active: 1 }); renderTeams(); };
+$('#fromPts').onclick = async () => { try { const r = await api(`/api/ems/events/${ID}/teams-from-points`, 'POST', {}); toast(r.created ? `สร้าง ${r.created} ทีมจากจุดฝ่ายแพทย์` : 'ไม่มีจุดฝ่ายแพทย์ใหม่ (สร้างจุดฝ่ายแพทย์ในหน้าแผนที่ก่อน)'); load(); } catch (e) { toast(e.message); } };
+$('#saveTm').onclick = async () => { try { teams = await api(`/api/ems/events/${ID}/teams`, 'PUT', { teams }); toast('บันทึกทีมแล้ว'); renderTeams(); } catch (e) { toast(e.message); } };
+$('#rnFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return;
+  try { let body; if (/\.csv$/i.test(f.name)) body = { csv: await f.text() }; else { const buf = new Uint8Array(await f.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); body = { xlsx: btoa(bin) }; }
+    const r = await api(`/api/ems/events/${ID}/runners`, 'POST', body); toast(`นำเข้า ${r.imported} คน`); load(); } catch (err) { toast(err.message); } e.target.value = ''; };
+$('#rnClear').onclick = async () => { if (!window.confirm('ลบรายชื่อนักวิ่งทั้งหมดของระบบแพทย์?')) return; try { await api(`/api/ems/events/${ID}/runners`, 'DELETE'); toast('ลบแล้ว'); load(); } catch (e) { toast(e.message); } };
+load().catch((e) => { if (e.message !== 'login') toast(e.message); });
+</script>
+</body>
+</html>

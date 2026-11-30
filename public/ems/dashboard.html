@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="th" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ศูนย์แพทย์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="/ems/em.css?v=4">
+<style>
+  body { overflow: hidden; }
+  .top { gap: 18px; }
+  .top .ev { font-weight: 600; color: #fff; }
+  .top .clock { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 700; color: #fff; letter-spacing: .02em; }
+  .top .counts { display: flex; gap: 6px; }
+  .top .counts span { padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 15px; background: var(--panel-2); color: var(--muted); }
+  .top .counts span.s1 { background: var(--red); color: #fff; } .top .counts span.s2 { background: var(--amber); color: #fff; }
+  .top .counts span.zero { opacity: .5; }
+  .top nav a.tv { cursor: pointer; }
+  .wrap { display: grid; grid-template-columns: 1fr 440px; height: calc(100% - 56px); }
+  #map { position: relative; }
+  .mapbar { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; z-index: 5; }
+  .legend { position: absolute; bottom: 12px; left: 12px; z-index: 5; display: flex; gap: 10px; font-size: 13px; background: var(--paper); border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .teams-float { position: absolute; top: 12px; right: 12px; z-index: 5; display: grid; gap: 6px; }
+  .tchip { display: flex; align-items: center; gap: 8px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.15); padding: 6px 10px 6px 6px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+  .tchip .dot { width: 26px; height: 26px; border-radius: 50%; background: var(--medic); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 12px; }
+  .tchip.dispatched .dot, .tchip.onscene .dot, .tchip.transport .dot { background: var(--blue); }
+  .tchip.offduty .dot { background: var(--grey); }
+  .tchip b { font-weight: 600; } .tchip small { color: var(--muted); }
+  .rail { background: var(--paper); border-left: 1px solid var(--line); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+  .rail-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .rail-head h2 { font-size: 16px; flex: 1; }
+  .list { overflow: auto; padding: 10px; display: grid; gap: 8px; align-content: start; }
+  .inc { border: 1px solid var(--line); border-left: 5px solid var(--sev3); border-radius: 12px; padding: 12px 14px; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; cursor: pointer; background: var(--paper); }
+  .inc:hover { background: var(--panel-2); }
+  .inc.sev1 { border-left-color: var(--red); } .inc.sev2 { border-left-color: var(--amber); }
+  .inc.new { background: var(--red-soft); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { background: var(--paper); } }
+  .inc.closed { opacity: .55; }
+  .inc .who { font-weight: 700; font-size: 17px; grid-column: 1; }
+  .inc .who small { font-weight: 500; color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .inc .sym { color: var(--muted); font-size: 14px; grid-column: 1; }
+  .inc .elapsed { font-size: 26px; grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; }
+  .inc .meta { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+  .sect { padding: 8px 4px 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  /* แผงรายละเอียดเคส ทับแถบขวา */
+  .detail { position: absolute; top: 56px; right: 0; bottom: 0; width: 440px; background: var(--paper); border-left: 1px solid var(--line); z-index: 20; display: grid; grid-template-rows: auto 1fr; box-shadow: -10px 0 30px rgba(0,0,0,.35); }
+  .detail .dh { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .detail .dh h2 { font-size: 18px; flex: 1; }
+  .detail .body { overflow: auto; padding: 14px; display: grid; gap: 14px; align-content: start; }
+  .kv { display: grid; grid-template-columns: 96px 1fr; gap: 4px 10px; font-size: 14px; }
+  .kv span { color: var(--muted); }
+  .calls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; font-size: 12px; color: var(--muted); }
+  .timeline b { display: block; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .timeline .on b { color: var(--green); }
+  .cands { display: grid; gap: 6px; }
+  .cand { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+  .cand .dot { width: 30px; height: 30px; border-radius: 50%; background: var(--medic); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 12px; flex: none; }
+  .cand.busy .dot { background: var(--grey); }
+  .cand .n { flex: 1; font-size: 14px; } .cand .n small { display: block; color: var(--muted); }
+  .cand.cur { border-color: var(--medic); background: var(--medic-soft); }
+  .log { display: grid; gap: 6px; font-size: 13px; }
+  .log div { display: grid; grid-template-columns: 44px 1fr; gap: 8px; } .log span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .log .by { color: var(--medic); font-weight: 600; }
+  .photo img { width: 100%; border-radius: 10px; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; } .btnrow .btn { flex: 1; }
+  .big-elapsed { font-size: 42px; line-height: 1; }
+  /* โหมดจอใหญ่ */
+  body.tv .wrap { grid-template-columns: 1fr 520px; }
+  body.tv .inc .who { font-size: 22px; } body.tv .inc .elapsed { font-size: 36px; } body.tv .inc .sym { font-size: 17px; }
+  body.tv .top .clock { font-size: 30px; }
+  body.tv .inc.closed, body.tv .sect.closed-h { display: none; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: grid; place-items: center; }
+  .modal .card { width: min(560px, 94vw); max-height: 92vh; overflow: auto; }
+  .soundgate { position: fixed; inset: 0; background: rgba(11,17,32,.9); z-index: 60; display: grid; place-items: center; text-align: center; }
+  .soundgate .btn { font-size: 20px; min-height: 64px; padding: 0 32px; }
+  @media (max-width: 900px) { body { overflow: auto; } .wrap { grid-template-columns: 1fr; height: auto; } #map { height: 50vh; } .detail { width: 100%; top: 0; } .top .ev, .legend { display: none; } }
+</style>
+</head>
+<body>
+<div class="soundgate" id="gate"><div><h1 style="font-size:26px;margin-bottom:8px">ศูนย์แพทย์</h1><p class="muted" style="margin:0 0 18px">แตะเพื่อเปิดเสียงเตือนเคสใหม่</p><button class="btn red" id="gate-btn">เริ่มเฝ้าระวัง</button></div></div>
+<header class="top">
+  <span class="brand"><i></i>ศูนย์แพทย์</span>
+  <span class="ev" id="evname"></span>
+  <span class="clock num" id="clock"></span>
+  <span class="counts" id="counts"></span>
+  <nav>
+    <a id="btn-new">+ เปิดเคสเอง</a>
+    <a class="tv" id="btn-tv">จอใหญ่</a>
+    <a id="lnk-report">สรุปงาน</a>
+    <a id="lnk-admin">ตั้งค่างาน</a>
+  </nav>
+</header>
+<div class="wrap">
+  <div id="map">
+    <div class="mapbar"><button class="btn sm" id="btn-3d">3D</button><button class="btn sm" id="btn-fit">ดูทั้งเส้นทาง</button><button class="btn sm" id="btn-theme" title="สลับแผนที่มืด/สว่าง">สว่าง</button></div>
+    <div class="teams-float" id="teams"></div>
+    <div class="legend"><span><i style="background:var(--red)"></i>ฉุกเฉิน</span><span><i style="background:var(--amber)"></i>เร่งด่วน</span><span><i style="background:#8a94a3"></i>ทั่วไป</span><span><i style="background:var(--medic)"></i>ทีมว่าง</span><span><i style="background:var(--blue)"></i>ทีมกำลังทำงาน</span></div>
+  </div>
+  <aside class="rail">
+    <div class="rail-head"><h2>เคสทั้งหมด</h2><span class="small muted" id="conn">เชื่อมต่อ…</span></div>
+    <div class="list" id="list"></div>
+  </aside>
+</div>
+<div class="detail" id="detail" hidden></div>
+<div class="modal" id="modal" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script src="/ems/em.js?v=4"></script>
+<script>
+(async () => {
+  const { $, $$, html, raw, esc, api, toast, beep, thai, fmtSecs, elapsedSince, dist, SEVERITY, STATUS, TEAM_STATUS, TEAM_KIND, OUTCOME, SYMPTOMS, sevTag, stTag, gmaps } = EM;
+  const slug = location.pathname.split('/')[3];
+  let D = null, map, is3d = true, mapReady = false, markers = new Map(), teamMarkers = new Map(), openId = null, seen = new Set(), first = true;
+  const inc = () => D.incidents, byId = (id) => D.incidents.find((i) => i.id === id);
+  const elapsedCls = (i) => { const s = elapsedSince(i.created_at); return s > 600 ? 'late' : s > 180 ? 'warn' : ''; };
+  const who = (i) => i.bib ? `BIB ${i.bib}` : 'ไม่ทราบบิบ';
+
+  // ---------- โหลด ----------
+  let evId; try { evId = (await api(`/api/ems/r/${slug}`)).event.id; } catch (e) { location.href = `/ems/admin/${slug}`; return; }   // ยังไม่เปิดระบบแพทย์ → ไปหน้าตั้งค่า
+  async function load() { D = await api(`/api/ems/events/${evId}/live`); $('#evname').textContent = D.event.name; document.title = `ศูนย์แพทย์ · ${D.event.name}`; $('#lnk-report').href = `/ems/d/${slug}/report`; $('#lnk-admin').href = `/ems/admin/${evId}`; renderAll(); }
+  function renderAll() { renderCounts(); renderList(); renderTeams(); if (mapReady) { drawIncidents(); drawTeams(); } if (openId) renderDetail(openId, true); }
+
+  function renderCounts() {
+    const open = inc().filter((i) => i.status !== 'closed'); const n = (s) => open.filter((i) => i.severity === s).length;
+    $('#counts').innerHTML = `<span class="s1 ${n(1) ? '' : 'zero'}">ฉุกเฉิน ${n(1)}</span><span class="s2 ${n(2) ? '' : 'zero'}">เร่งด่วน ${n(2)}</span><span class="${n(3) ? '' : 'zero'}">ทั่วไป ${n(3)}</span><span class="zero">ปิดแล้ว ${inc().length - open.length}</span>`;
+  }
+  function card(i) {
+    const t = i.team_code ? `<span class="tag team">${esc(i.team_code)}</span>` : '';
+    return `<div class="inc sev${i.severity} ${i.status} ${i.id === openId ? 'sel' : ''}" data-id="${i.id}">
+      <div class="who">${esc(who(i))}${i.runner_name ? `<small>${esc(i.runner_name)}</small>` : ''}</div>
+      <div class="elapsed num ${i.status === 'closed' ? '' : elapsedCls(i)}" data-t="${i.status === 'closed' ? '' : i.created_at}">${i.status === 'closed' ? fmtSecs((EM.parseIso(i.closed_at) - EM.parseIso(i.created_at)) / 1000) : fmtSecs(elapsedSince(i.created_at))}</div>
+      <div class="sym">${esc(i.symptoms.join(', ') || i.note || '—')}</div>
+      <div class="meta">${sevTag(i.severity).s}${stTag(i.status).s}${t}${i.km_mark != null ? `<span>กม. ${i.km_mark}</span>` : ''}${i.distance ? `<span>${esc(i.distance)}</span>` : ''}<span>${thai(i.created_at)}</span></div></div>`;
+  }
+  function renderList() {
+    const open = inc().filter((i) => i.status !== 'closed'), closed = inc().filter((i) => i.status === 'closed');
+    $('#list').innerHTML = (open.length ? open.map(card).join('') : '<div class="sect">ยังไม่มีเคสเปิดอยู่</div>') + (closed.length ? `<div class="sect closed-h">ปิดแล้ว ${closed.length} เคส</div>` + closed.map(card).join('') : '');
+    $$('#list .inc').forEach((el) => el.onclick = () => openDetail(+el.dataset.id));
+  }
+  function renderTeams() {
+    $('#teams').innerHTML = D.teams.filter((t) => t.active).map((t) => { const c = t.incident_id ? byId(t.incident_id) : null; return `<div class="tchip ${t.status}" data-id="${t.id}"><span class="dot">${esc(t.code)}</span><div><b>${esc(t.name)}</b><br><small>${TEAM_STATUS[t.status] || t.status}${c ? ` · ${esc(who(c))}` : ''}${t.pos_at ? ` · GPS ${thai(t.pos_at)}` : ' · ไม่มี GPS'}</small></div></div>`; }).join('');
+    $$('#teams .tchip').forEach((el) => el.onclick = () => { const t = D.teams.find((x) => x.id === +el.dataset.id); const p = t.lng != null ? [t.lng, t.lat] : t.base_lng != null ? [t.base_lng, t.base_lat] : null; if (p) map.flyTo({ center: p, zoom: 16 }); });
+  }
+  setInterval(() => { $$('.elapsed[data-t]').forEach((el) => { if (el.dataset.t) { el.textContent = fmtSecs(elapsedSince(el.dataset.t)); const s = elapsedSince(el.dataset.t); el.classList.toggle('warn', s > 180 && s <= 600); el.classList.toggle('late', s > 600); } }); $('#clock').textContent = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Bangkok' }); }, 1000);
+
+  // ---------- แผนที่ ----------
+  EM.setTheme(EM.theme());
+  map = new maplibregl.Map({ container: 'map', style: EM.MAP_STYLE[EM.theme()], center: [100.5, 13.75], zoom: 12, pitch: 50, bearing: -15, attributionControl: { compact: true } });
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
+  // ชั้นที่ต้องใส่ใหม่ทุกครั้งที่สไตล์เปลี่ยน (ตึก 3D + เส้นทาง) — หมุดเป็น DOM อยู่ต่อเอง
+  function addLayers() {
+    const src = Object.keys(map.getStyle().sources).find((k) => map.getStyle().sources[k].type === 'vector'); const firstSymbol = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+    const night = EM.theme() === 'night';
+    if (src && !map.getLayer('b3d')) map.addLayer({ id: 'b3d', type: 'fill-extrusion', source: src, 'source-layer': 'building', minzoom: 13, paint: { 'fill-extrusion-color': night ? '#2a3650' : '#d7dde6', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .8 } }, firstSymbol);
+    if (map.getLayer('b3d')) map.setLayoutProperty('b3d', 'visibility', is3d ? 'visible' : 'none');
+    drawRoutes();
+  }
+  map.on('load', () => { addLayers(); mapReady = true; drawPoints(); drawIncidents(); drawTeams(); fitAll(false); });
+  $('#btn-theme').textContent = EM.theme() === 'night' ? 'สว่าง' : 'มืด';
+  $('#btn-theme').onclick = () => { const t = EM.theme() === 'night' ? 'day' : 'night'; EM.setTheme(t); $('#btn-theme').textContent = t === 'night' ? 'สว่าง' : 'มืด'; map.once('style.load', addLayers); map.setStyle(EM.MAP_STYLE[t], { diff: false }); };
+  function drawRoutes() { for (const r of D.routes) if (r.coords && !map.getSource('r' + r.id)) { map.addSource('r' + r.id, { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: r.coords } } }); map.addLayer({ id: 'rg' + r.id, type: 'line', source: 'r' + r.id, paint: { 'line-color': r.color, 'line-width': 10, 'line-opacity': .18, 'line-blur': 4 } }); map.addLayer({ id: 'r' + r.id, type: 'line', source: 'r' + r.id, paint: { 'line-color': r.color, 'line-width': 3.5, 'line-opacity': .9 } }); } }
+  function drawPoints() { for (const p of D.points) if (p.lng != null) { const el = document.createElement('div'); el.className = 'mk pt ' + p.kind; el.innerHTML = `<div class="sq" title="${esc(p.name)}">${esc(p.code || '')}</div>`; new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map); } }
+  function drawIncidents() {
+    const live = new Set();
+    for (const i of inc()) { if (i.lat == null) continue; live.add(i.id); let m = markers.get(i.id); const cls = `mk ic sev${i.severity} ${i.status} ${['new', 'assigned'].includes(i.status) ? 'new' : ''}`;
+      if (!m) { const el = document.createElement('div'); el.className = cls; el.innerHTML = `<div class="pin"><span>${esc(EM.pinLabel(i.bib))}</span></div>`; el.onclick = () => openDetail(i.id); m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([i.lng, i.lat]).addTo(map); markers.set(i.id, m); }
+      else { EM.setMk(m, cls); m.getElement().querySelector('.pin span').textContent = EM.pinLabel(i.bib); m.setLngLat([i.lng, i.lat]); }
+      m.getElement().style.display = (document.body.classList.contains('tv') && i.status === 'closed') ? 'none' : ''; }
+    for (const [id, m] of markers) if (!live.has(id)) { m.remove(); markers.delete(id); }
+  }
+  function drawTeams() {
+    for (const t of D.teams) { const p = t.lng != null ? [t.lng, t.lat] : t.base_lng != null ? [t.base_lng, t.base_lat] : null; let m = teamMarkers.get(t.id);
+      if (!p || !t.active) { if (m) { m.remove(); teamMarkers.delete(t.id); } continue; }
+      const cls = `mk team ${t.status === 'available' ? '' : t.status === 'offduty' ? 'offduty' : 'busy'}`;
+      if (!m) { const el = document.createElement('div'); el.className = cls; el.innerHTML = `<div class="dot" title="${esc(t.name)}">${esc(t.code)}</div>`; m = new maplibregl.Marker({ element: el }).setLngLat(p).addTo(map); teamMarkers.set(t.id, m); } else { EM.setMk(m, cls); m.setLngLat(p); } }
+  }
+  function fitAll(anim = true) { const c = D.routes.flatMap((r) => r.coords || []).concat(inc().filter((i) => i.lat != null).map((i) => [i.lng, i.lat])); if (c.length < 2) return; map.fitBounds(c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(c[0], c[0])), { padding: { top: 70, bottom: 70, left: 120, right: 260 }, pitch: is3d ? 50 : 0, bearing: is3d ? -15 : 0, duration: anim ? 900 : 0 }); }
+  $('#btn-fit').onclick = () => fitAll();
+  $('#btn-3d').onclick = () => { is3d = !is3d; if (map.getLayer('b3d')) map.setLayoutProperty('b3d', 'visibility', is3d ? 'visible' : 'none'); map.easeTo({ pitch: is3d ? 50 : 0, bearing: is3d ? -15 : 0 }); $('#btn-3d').textContent = is3d ? '3D' : '2D'; };
+  $('#btn-tv').onclick = () => { document.body.classList.toggle('tv'); drawIncidents(); if (document.body.classList.contains('tv') && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
+
+  // ---------- รายละเอียดเคส ----------
+  async function openDetail(id) { openId = id; await renderDetail(id); $$('#list .inc').forEach((el) => el.classList.toggle('sel', +el.dataset.id === id)); const i = byId(id); if (i && i.lat != null) map.flyTo({ center: [i.lng, i.lat], zoom: Math.max(map.getZoom(), 15.5), duration: 700 }); }
+  async function renderDetail(id, silent) {
+    let R; try { R = await api(`/api/ems/incidents/${id}`); } catch { return; }
+    const i = R.incident; const el = $('#detail'); el.hidden = false;
+    const tl = [['แจ้ง', i.created_at], ['รับ', i.accepted_at], ['ถึงตัว', i.onscene_at], [i.status === 'transport' || i.outcome === 'transport' ? 'ส่ง รพ.' : 'ปิด', i.transport_at || i.closed_at]];
+    const act = (label, cls, fn) => `<button class="btn ${cls}" data-act="${fn}">${label}</button>`;
+    el.innerHTML = html`<div class="dh"><h2>${who(i)} <span class="small muted">#${i.id}</span></h2>${sevTag(i.severity)}${stTag(i.status)}<button class="btn sm ghost" id="d-close">✕</button></div>
+      <div class="body">
+        ${i.status !== 'closed' ? raw(`<div class="big-elapsed elapsed num ${elapsedCls(i)}" data-t="${i.created_at}">${fmtSecs(elapsedSince(i.created_at))}</div>`) : ''}
+        <div class="timeline">${raw(tl.map(([n, t], k) => `<div class="${t ? 'on' : ''}"><b>${t ? thai(t) : '–'}</b>${n}</div>`).join(''))}</div>
+        <div><b>${i.symptoms.join(', ') || 'ไม่ระบุอาการ'}</b>${i.note ? raw(`<div class="muted">${esc(i.note)}</div>`) : ''}</div>
+        <div class="calls">
+          ${i.reporter_phone ? raw(`<a class="btn call" href="tel:${esc(i.reporter_phone)}">โทรผู้แจ้ง ${esc(i.reporter_phone)}</a>`) : ''}
+          ${i.runner_phone && i.runner_phone !== i.reporter_phone ? raw(`<a class="btn call" href="tel:${esc(i.runner_phone)}">โทรนักวิ่ง</a>`) : ''}
+          ${i.emergency_phone ? raw(`<a class="btn" href="tel:${esc(i.emergency_phone)}">โทรญาติ ${esc(i.emergency_name || '')}</a>`) : ''}
+          ${i.lat != null ? raw(`<a class="btn" target="_blank" href="${gmaps(i.lat, i.lng)}">นำทาง Google Maps</a>`) : ''}
+        </div>
+        <div class="kv">
+          <span>ผู้บาดเจ็บ</span><div>${i.runner_name || '–'}${i.age ? ` · ${i.age} ปี` : ''}${i.gender ? ` · ${i.gender}` : ''}${i.distance ? ` · ${i.distance}` : ''}</div>
+          <span>กรุ๊ปเลือด</span><div>${i.blood || '–'}</div>
+          <span>โรคประจำตัว</span><div ${i.conditions ? 'style="color:var(--red);font-weight:600"' : ''}>${i.conditions || 'ไม่มีข้อมูล'}</div>
+          <span>ตำแหน่ง</span><div>${i.km_mark != null ? `กม. ${i.km_mark}${i.route_name ? ' (' + i.route_name + ')' : ''}` : '–'}${i.point_name ? ` · ใกล้ ${i.point_code || ''} ${i.point_name}` : ''}${i.accuracy_m ? ` · GPS ±${i.accuracy_m} ม.` : ''}${i.loc_source === 'map' ? ' · ปักเอง' : i.loc_source === 'km' ? ' · บอก กม.' : ''}</div>
+          <span>ผู้แจ้ง</span><div>${i.for_other ? 'แจ้งแทนคนอื่น' : 'เจ้าตัว'}${i.reporter_name ? ' · ' + i.reporter_name : ''} · ${i.source === 'qr' ? 'สแกน QR' : i.source === 'medic' ? 'ทีมแพทย์เปิดเอง' : 'ผู้ควบคุมเปิด'}</div>
+          ${i.hospital ? raw(`<span>โรงพยาบาล</span><div>${esc(i.hospital)}</div>`) : ''}
+          ${i.treatment ? raw(`<span>การรักษา</span><div>${esc(i.treatment)}</div>`) : ''}
+        </div>
+        ${i.photo ? raw(`<div class="photo"><img src="/api/ems/incidents/${i.id}/photo" alt="รูปจากผู้แจ้ง"></div>`) : ''}
+        ${i.status !== 'closed' ? raw(`<div><div class="sect" style="padding-left:0">ทีมแพทย์ ${i.team_code ? '(ตอนนี้ ' + esc(i.team_code) + ')' : '— ยังไม่มี'}</div><div class="cands">${R.candidates.map((t) => `<div class="cand ${t.busy ? 'busy' : ''} ${t.id === i.team_id ? 'cur' : ''}"><span class="dot">${esc(t.code)}</span><div class="n">${esc(t.name)}<small>${TEAM_KIND[t.kind] || ''} · ${TEAM_STATUS[t.status]}${t.dist_m != null ? ' · ห่าง ' + dist(t.dist_m) + (t.pos_kind === 'base' ? ' (จากจุดประจำ)' : '') : ''}${t.excluded ? ' · ไม่รับ' : ''}</small></div>${t.id !== i.team_id ? `<button class="btn sm ${t.busy ? '' : 'medic'}" data-assign="${t.id}">${t.busy ? 'บังคับ' : 'ส่ง'}</button>` : ''}</div>`).join('')}</div></div>
+        <div class="btnrow">${i.team_id && i.status === 'assigned' ? act('ทีมรับแล้ว (บันทึกแทน)', '', 'accepted') : ''}${i.team_id && ['assigned', 'accepted'].includes(i.status) ? act('ถึงตัวแล้ว', '', 'onscene') : ''}${i.team_id && i.status === 'onscene' ? act('ส่ง รพ.', '', 'transport') : ''}${act('ปิดเคส', 'green', 'close')}</div>
+        <div class="btnrow"><button class="btn sm" data-sev="1">→ ฉุกเฉิน</button><button class="btn sm" data-sev="2">→ เร่งด่วน</button><button class="btn sm" data-sev="3">→ ทั่วไป</button></div>`) : raw(`<div class="btnrow"><button class="btn" data-act="reopen">เปิดเคสใหม่</button></div>`)}
+        <div><div class="row"><input class="input" id="d-note" placeholder="บันทึกข้อความ…"><button class="btn sm" id="d-note-btn" style="flex:0 0 auto">บันทึก</button></div></div>
+        <div class="log">${raw(R.updates.map((u) => `<div><span>${thai(u.at)}</span><div><span class="by">${esc(u.by === 'system' ? 'ระบบ' : u.by === 'reporter' ? 'ผู้แจ้ง' : u.by === 'dashboard' ? 'ศูนย์' : u.by)}</span> ${esc(u.text)}</div></div>`).join(''))}</div>
+      </div>`;
+    $('#d-close').onclick = () => { openId = null; el.hidden = true; $$('#list .inc').forEach((x) => x.classList.remove('sel')); };
+    $$('[data-assign]', el).forEach((b) => b.onclick = async () => { try { await api(`/api/ems/incidents/${id}/assign`, { body: { team_id: +b.dataset.assign } }); toast('ส่งทีมแล้ว'); } catch (e) { toast(e.message, true); } });
+    $$('[data-sev]', el).forEach((b) => b.onclick = async () => { await api(`/api/ems/incidents/${id}/severity`, { body: { severity: +b.dataset.sev } }); });
+    $$('[data-act]', el).forEach((b) => b.onclick = async () => {
+      const a = b.dataset.act;
+      if (a === 'close') return closeModal(i);
+      if (a === 'reopen') { await api(`/api/ems/incidents/${id}/reopen`, { body: {} }); return; }
+      const hospital = a === 'transport' ? prompt('นำส่งโรงพยาบาล', D.event.hospital || '') : undefined; if (a === 'transport' && hospital === null) return;
+      try { await api(`/api/ems/incidents/${id}/status`, { body: { status: a, hospital } }); } catch (e) { toast(e.message, true); }
+    });
+    $('#d-note-btn').onclick = async () => { const t = $('#d-note').value.trim(); if (!t) return; await api(`/api/ems/incidents/${id}/note`, { body: { text: t } }); $('#d-note').value = ''; };
+  }
+  function closeModal(i) {
+    const m = $('#modal'); m.hidden = false;
+    m.innerHTML = html`<div class="card stack"><h2>ปิดเคส ${who(i)}</h2>
+      <label class="f">ผลการดูแล<select id="c-outcome">${raw(Object.entries(OUTCOME).filter(([k]) => k !== 'auto_closed').map(([k, v]) => `<option value="${k}" ${k === (i.status === 'transport' ? 'transport' : 'treated') ? 'selected' : ''}>${v}</option>`).join(''))}</select></label>
+      <label class="f">โรงพยาบาล (ถ้าส่ง)<input id="c-hosp" value="${i.hospital || ''}" placeholder="${D.event.hospital || ''}"></label>
+      <label class="f">บันทึกการรักษา (อาการที่พบ สัญญาณชีพ สิ่งที่ทำ)<textarea id="c-treat" rows="4">${i.treatment || ''}</textarea></label>
+      <div class="btnrow"><button class="btn" id="c-cancel">ยกเลิก</button><button class="btn green" id="c-ok">ปิดเคส</button></div></div>`;
+    $('#c-cancel').onclick = () => { m.hidden = true; };
+    $('#c-ok').onclick = async () => { try { await api(`/api/ems/incidents/${i.id}/close`, { body: { outcome: $('#c-outcome').value, hospital: $('#c-hosp').value, treatment: $('#c-treat').value } }); m.hidden = true; toast('ปิดเคสแล้ว'); } catch (e) { toast(e.message, true); } };
+  }
+  // ---------- เปิดเคสเอง ----------
+  $('#btn-new').onclick = () => {
+    const m = $('#modal'); m.hidden = false; let sev = 2;
+    m.innerHTML = html`<div class="card stack"><h2>เปิดเคสเอง (รับแจ้งทางโทรศัพท์/วิทยุ)</h2>
+      <div class="row"><label class="f">BIB<input id="n-bib" inputmode="numeric"></label><label class="f">เบอร์ผู้แจ้ง<input id="n-phone" inputmode="tel"></label></div>
+      <div class="btnrow" id="n-sev"><button class="btn sm" data-s="1">ฉุกเฉิน</button><button class="btn sm red" data-s="2">เร่งด่วน</button><button class="btn sm" data-s="3">ทั่วไป</button></div>
+      <div class="chips" id="n-chips">${raw(SYMPTOMS.map(([s]) => `<button type="button" class="chip" aria-pressed="false">${s}</button>`).join(''))}</div>
+      <label class="f">รายละเอียด<input id="n-note" placeholder="จุดสังเกต / สิ่งที่ผู้แจ้งบอก"></label>
+      <div class="row"><label class="f">กม. บนเส้นทาง<input id="n-km" inputmode="decimal"></label><label class="f">ระยะ<select id="n-route">${raw(D.routes.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join(''))}</select></label></div>
+      <p class="small muted" style="margin:0">หรือแตะบนแผนที่หลังปิดหน้าต่างนี้เพื่อปักตำแหน่ง (ยังไม่รองรับในเวอร์ชันนี้ ใช้ กม. ไปก่อน)</p>
+      <div class="btnrow"><button class="btn" id="n-cancel">ยกเลิก</button><button class="btn red" id="n-ok">เปิดเคสและส่งทีมใกล้สุด</button></div></div>`;
+    $$('#n-sev button').forEach((b) => b.onclick = () => { sev = +b.dataset.s; $$('#n-sev button').forEach((x) => x.classList.toggle('red', x === b)); });
+    $$('#n-chips .chip').forEach((c) => c.onclick = () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true'));
+    $('#n-cancel').onclick = () => { m.hidden = true; };
+    $('#n-ok').onclick = async () => { try { const r = await api(`/api/ems/events/${evId}/incidents`, { body: { bib: $('#n-bib').value, reporter_phone: $('#n-phone').value, severity: sev, symptoms: $$('#n-chips .chip[aria-pressed="true"]').map((c) => c.textContent), note: $('#n-note').value, km_mark: $('#n-km').value || null, route_id: $('#n-route').value } }); m.hidden = true; openDetail(r.id); } catch (e) { toast(e.message, true); } };
+  };
+
+  // ---------- เรียลไทม์ ----------
+  function connect() {
+    const es = new EventSource(`/api/ems/stream/${slug}`);
+    es.onopen = () => { $('#conn').textContent = 'สด'; $('#conn').style.color = 'var(--green)'; };
+    es.onerror = () => { $('#conn').textContent = 'กำลังเชื่อมต่อใหม่…'; $('#conn').style.color = 'var(--amber)'; };
+    es.addEventListener('incident', (e) => { const i = JSON.parse(e.data); i.symptoms = JSON.parse(i.symptoms_json || '[]'); const k = D.incidents.findIndex((x) => x.id === i.id); const wasNew = k < 0;
+      if (k < 0) D.incidents.unshift(i); else D.incidents[k] = i;
+      if (wasNew && !seen.has(i.id)) { seen.add(i.id); beep('alert'); toast(`เคสใหม่ ${who(i)} · ${SEVERITY[i.severity]}`); if (i.lat != null) map.flyTo({ center: [i.lng, i.lat], zoom: 15.5 }); }
+      renderAll(); });
+    es.addEventListener('teams', (e) => { D.teams = JSON.parse(e.data); renderTeams(); if (mapReady) drawTeams(); });
+  }
+  $('#gate-btn').onclick = () => { $('#gate').hidden = true; beep('ok'); };
+  await load(); inc().forEach((i) => seen.add(i.id)); connect();
+  setInterval(load, 30000);   // กันพลาดถ้า SSE หลุด
+})();
+</script>
+</body>
+</html>

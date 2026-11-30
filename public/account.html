@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · บัญชีของฉัน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+.page { max-width: 1040px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 14px; }
+.box > header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.box > header h2 { font-size: 18px; } .box > header .sub { color: var(--muted); font-size: 13px; } .box > header .btn { margin-left: auto; }
+.ava { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #fff; background: #1e4fb8; }
+.ava.lg { width: 56px; height: 56px; font-size: 22px; }
+.me { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
+.me h3 { font-size: 20px; } .me .u { color: var(--muted); font-size: 13px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; background: #e8efff; color: #1e3a8a; white-space: nowrap; }
+.chip.owner { background: #fff3cd; color: #7a5200; } .chip.off { background: #f1f5f9; color: #64748b; }
+.org { text-align: right; font-size: 14px; } .org b { display: block; font-size: 15px; }
+.quota { height: 6px; width: 180px; margin: 6px 0 0 auto; border-radius: 99px; background: #e5e9f0; overflow: hidden; } .quota i { display: block; height: 100%; background: #1e4fb8; }
+.pwform { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; border-top: 1px solid var(--line); padding-top: 14px; }
+.users { display: grid; gap: 8px; }
+.urow { border: 1px solid var(--line); border-radius: 12px; }
+.urow .uhead { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; }
+.urow .nm b { font-size: 15px; } .urow .nm small { color: var(--muted); }
+.urow .meta { font-size: 12px; color: var(--muted); text-align: right; }
+.urow.off { opacity: .6; }
+.editor { border-top: 1px dashed var(--line); padding: 14px; display: grid; gap: 12px; background: #fafbfd; border-radius: 0 0 12px 12px; }
+.editor .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.rolepick { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.rolepick label { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: #fff; }
+.rolepick label:has(input:checked) { border-color: #1e4fb8; background: #eef4ff; }
+.rolepick input { margin-top: 3px; width: 18px; height: 18px; accent-color: #1e4fb8; flex: none; }
+.rolepick b { font-size: 14px; } .rolepick small { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.rolepick label.owner:has(input:checked) { border-color: #c48a00; background: #fff8e1; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.matrix-wrap { overflow-x: auto; }
+table.matrix { border-collapse: collapse; width: 100%; font-size: 14px; }
+.matrix th, .matrix td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: center; vertical-align: middle; }
+.matrix th:first-child, .matrix td:first-child { text-align: left; min-width: 230px; }
+.matrix td:first-child small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.matrix thead th { font-weight: 500; vertical-align: bottom; }
+.matrix thead input { width: 130px; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 13px; text-align: center; }
+.matrix input[type=checkbox] { width: 18px; height: 18px; accent-color: #1e4fb8; }
+.matrix .ownercol { background: #fffaf0; color: #7a5200; }
+.matrix .rm { border: 0; background: none; color: #d23b3b; cursor: pointer; font-size: 12px; display: block; margin: 4px auto 0; }
+.matrix .cnt { display: block; font-size: 11px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); }
+.ctx { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #eef4ff; border: 1px solid #c7d7fe; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+@media (max-width: 640px) { .me { grid-template-columns: auto 1fr; } .org { grid-column: 1 / -1; text-align: left; } .quota { margin-left: 0; } .urow .uhead { grid-template-columns: auto 1fr; } .urow .meta { grid-column: 2; text-align: left; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div>
+  <nav data-topnav="acct"></nav><script src="/topnav.js?v=1"></script></header>
+<main class="page">
+  <div class="ctx" id="ctx" hidden></div>
+  <section class="box" id="meBox">
+    <div class="me"><div class="ava lg" id="meAva"></div><div><h3 id="meName"></h3><div class="u" id="meUser"></div><div class="chips" id="meRoles"></div></div><div class="org" id="meOrg"></div></div>
+    <div class="actions"><button class="btn sm" id="pwToggle" type="button">🔑 เปลี่ยนรหัสผ่าน</button><span class="small" id="pwMsg"></span></div>
+    <div class="pwform" id="pwForm" hidden>
+      <label class="f">รหัสผ่านเดิม <input id="cur" type="password" autocomplete="current-password"></label>
+      <label class="f">รหัสผ่านใหม่ (อย่างน้อย 8 ตัว) <input id="npw" type="password" autocomplete="new-password"></label>
+      <label class="f">พิมพ์รหัสผ่านใหม่อีกครั้ง <input id="npw2" type="password" autocomplete="new-password"></label>
+      <button class="btn primary" id="pwSave" type="button">บันทึกรหัสผ่านใหม่</button>
+    </div>
+  </section>
+
+  <section class="box" id="teamBox" hidden>
+    <header><h2 id="teamH">ทีมงานของบริษัท</h2><span class="sub" id="teamSub"></span><button class="btn primary sm" id="addBtn" type="button">+ เพิ่มผู้ใช้</button></header>
+    <div id="addPanel" hidden></div>
+    <div class="users" id="users"></div>
+  </section>
+
+  <section class="box" id="roleBox" hidden>
+    <header><h2>บทบาทและสิทธิ์</h2><span class="sub">ติ๊กว่าแต่ละบทบาททำอะไรได้ · คนหนึ่งมีได้หลายบทบาท (ได้สิทธิ์รวมกัน) · ทุกคนในบริษัทเปิดดูข้อมูลงานได้เสมอ</span></header>
+    <div class="matrix-wrap"><table class="matrix" id="matrix"></table></div>
+    <div class="actions"><button class="btn" id="roleAdd" type="button">+ เพิ่มบทบาท</button><button class="btn primary" id="roleSave" type="button">บันทึกบทบาทและสิทธิ์</button><span class="small" id="roleMsg"></span></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const OWN = () => (((R && R.org) || (me && me.org) || {}).type) === 'volunteer' ? 'หัวหน้าทีมอาสา' : 'เจ้าของบริษัท';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ORG = Number(new URLSearchParams(location.search).get('org')) || null, OQ = ORG ? '?org=' + ORG : '';
+const api = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); throw new Error('เข้าสู่ระบบก่อน'); } if (!r.ok) throw new Error(j.error || r.status); return j; };
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); };
+const thDT = (s) => s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'ยังไม่เคยเข้า';
+const initial = (s) => (String(s || '?').trim()[0] || '?').toUpperCase();
+const COLORS = ['#1e4fb8', '#0f766e', '#b45309', '#7c3aed', '#be123c', '#0369a1', '#4d7c0f'];
+const colorOf = (s) => COLORS[[...String(s)].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
+let me = null, R = null, users = [], editing = null, draftRoles = null;
+
+async function load() {
+  me = await api('/api/account/me');
+  const P = new Set(me.perms || []);
+  $('#adminLink').hidden = me.role !== 'super';
+  $('#volLink').hidden = !(P.has('pool.view') || P.has('pool.manage') || me.role === 'super');
+  if (ORG) { $('#volLink').href = '/volunteers' + OQ; $('#homeLink').href = '/' + OQ; }
+  $('#meAva').textContent = initial(me.name || me.username); $('#meAva').style.background = colorOf(me.username);
+  $('#meName').textContent = me.name || me.username; $('#meUser').textContent = '@' + me.username;
+  $('#meRoles').innerHTML = me.role === 'owner' ? `<span class="chip owner">👑 ${OWN()}</span>` : me.role === 'super' ? '<span class="chip owner">ผู้ดูแลระบบ</span>' : String(me.role_th).split(' · ').map((n) => `<span class="chip">${esc(n)}</span>`).join('');
+  if (me.org) $('#meOrg').innerHTML = `<b>${esc(me.org.name)}</b>${me.org.tax_id ? `<span class="note">เลขทะเบียน ${esc(me.org.tax_id)}</span><br>` : ''}${me.org.type === 'volunteer' ? '<span class="note">ทีมอาสา · สร้างงานอาสาได้ไม่จำกัด</span>' : `<span class="note">ใช้ ${me.org.used} จาก ${me.org.quota} งาน</span><div class="quota"><i style="width:${Math.min(100, me.org.quota ? me.org.used / me.org.quota * 100 : 100)}%"></i></div>`}`;
+  const manage = me.role === 'owner' || (me.role === 'super' && ORG);
+  if (me.role === 'super' && !ORG) { $('#ctx').hidden = false; $('#ctx').innerHTML = 'ผู้ดูแลระบบ: จัดการทีมและบทบาทของบริษัทได้จาก <a href="/admin">หน้าผู้ดูแลระบบ</a> (กด "ผู้ใช้และบทบาท" ที่บริษัท)'; }
+  if (manage) { $('#teamBox').hidden = false; $('#roleBox').hidden = false; await loadTeam(); }
+}
+async function loadTeam() {
+  if (me.org && me.org.type === 'volunteer') $('#teamH').textContent = 'สมาชิกทีมอาสา';
+  [R, users] = await Promise.all([api('/api/org/roles' + OQ), api('/api/org/users' + OQ)]);
+  if (me.role === 'super') { $('#ctx').hidden = false; $('#ctx').innerHTML = `ผู้ดูแลระบบกำลังจัดการ: <b>${esc(R.org.name)}</b> · ${R.org.type === 'volunteer' ? 'ทีมอาสา' : `ใช้ ${R.org.used}/${R.org.quota} งาน`} <a href="/admin">← หน้าผู้ดูแลระบบ</a>`; }
+  draftRoles = R.roles.map((r) => ({ ...r, perms: [...r.perms] }));
+  renderUsers(); renderMatrix();
+}
+const roleName = (k) => (R.roles.find((r) => r.key === k) || {}).name;
+const permNames = (keys) => keys.map((k) => (R.perms.find((p) => p.key === k) || {}).name).filter(Boolean).join(' · ') || 'ดูข้อมูลงานอย่างเดียว';
+
+// ---------- ทีมงาน ----------
+function renderUsers() {
+  $('#teamSub').textContent = `${users.length} คน`;
+  $('#users').innerHTML = users.map((u) => `<div class="urow ${u.active ? '' : 'off'}" data-id="${u.id}">
+    <div class="uhead"><div class="ava" style="background:${colorOf(u.username)}">${esc(initial(u.name || u.username))}</div>
+      <div class="nm"><b>${esc(u.name || u.username)}</b> <small>@${esc(u.username)}${u.id === me.id ? ' · คุณ' : ''}</small>
+        <div class="chips">${u.owner ? `<span class="chip owner">👑 ${OWN()}</span>` : ''}${u.roles.map((k) => roleName(k)).filter(Boolean).map((n) => `<span class="chip">${esc(n)}</span>`).join('')}${u.active ? '' : '<span class="chip off">ปิดใช้งาน</span>'}${!u.owner && !u.roles.length ? '<span class="chip off">ยังไม่มีบทบาท</span>' : ''}</div></div>
+      <div class="meta">เข้าล่าสุด<br>${thDT(u.last_login)}<br><button class="btn sm" data-edit type="button" style="margin-top:6px">${editing === u.id ? 'ปิด' : 'แก้ไข'}</button></div></div>
+    ${editing === u.id ? editorHtml(u) : ''}</div>`).join('');
+  $('#users').querySelectorAll('.urow').forEach((row) => {
+    const id = +row.dataset.id;
+    row.querySelector('[data-edit]').onclick = () => { editing = editing === id ? null : id; renderUsers(); };
+    if (editing === id) bindEditor(row.querySelector('.editor'), users.find((u) => u.id === id));
+  });
+}
+function editorHtml(u) {
+  const isNew = !u, self = u && u.id === me.id;
+  return `<div class="editor">
+    <div class="row2">${isNew ? '<label class="f">ชื่อผู้ใช้ (ใช้เข้าระบบ · a-z 0-9) <input class="e-user" autocapitalize="none" spellcheck="false" placeholder="เช่น somchai"></label>' : ''}
+      <label class="f">ชื่อ-นามสกุล <input class="e-name" value="${esc(u ? u.name || '' : '')}"></label>
+      <label class="f">${isNew ? 'รหัสผ่านเริ่มต้น (อย่างน้อย 8 ตัว)' : 'ตั้งรหัสผ่านใหม่ (เว้นว่าง = ไม่เปลี่ยน)'} <input class="e-pw" type="text" autocomplete="off"></label></div>
+    <div><div class="note" style="margin-bottom:6px">บทบาท (เลือกได้หลายอัน)</div><div class="rolepick">
+      <label class="owner"><input type="checkbox" class="e-owner" ${u && u.owner ? 'checked' : ''} ${self ? 'disabled' : ''}><span><b>👑 ${OWN()}</b><small>ทำได้ทุกอย่าง รวมถึงจัดการทีม บทบาท และข้อมูลเงิน</small></span></label>
+      ${R.roles.map((r) => `<label><input type="checkbox" class="e-role" value="${r.key}" ${u && u.roles.includes(r.key) ? 'checked' : ''}><span><b>${esc(r.name)}</b><small>${esc(permNames(r.perms))}</small></span></label>`).join('')}
+    </div></div>
+    <div class="actions">${isNew ? '' : `<label class="small"><input type="checkbox" class="e-active" ${u.active ? 'checked' : ''} ${self ? 'disabled' : ''}> เปิดใช้งานบัญชีนี้</label>`}
+      <span style="flex:1"></span><button class="btn" data-cancel type="button">ยกเลิก</button><button class="btn primary" data-save type="button">${isNew ? 'เพิ่มผู้ใช้' : 'บันทึก'}</button></div>
+    <div class="small e-msg" style="color:#d23b3b"></div></div>`;
+}
+function bindEditor(el, u) {
+  el.querySelector('[data-cancel]').onclick = () => { if (u) { editing = null; renderUsers(); } else { $('#addPanel').hidden = true; } };
+  el.querySelector('[data-save]').onclick = async () => {
+    const body = { name: el.querySelector('.e-name').value, owner: el.querySelector('.e-owner').checked, roles: [...el.querySelectorAll('.e-role:checked')].map((c) => c.value) };
+    const pw = el.querySelector('.e-pw').value.trim(); if (pw) body.password = pw;
+    if (u) { const ac = el.querySelector('.e-active'); if (ac) body.active = ac.checked; } else body.username = el.querySelector('.e-user').value;
+    try { if (u) await api(`/api/org/users/${u.id}${OQ}`, 'PUT', body); else await api('/api/org/users' + OQ, 'POST', body);
+      toast(u ? 'บันทึกแล้ว' : `เพิ่ม ${body.username} แล้ว ส่งชื่อผู้ใช้และรหัสผ่านให้เจ้าตัว แล้วให้เปลี่ยนรหัสเองที่หน้านี้`); editing = null; $('#addPanel').hidden = true; await loadTeam(); }
+    catch (e) { el.querySelector('.e-msg').textContent = e.message; }
+  };
+}
+$('#addBtn').onclick = () => { const p = $('#addPanel'); p.hidden = !p.hidden; if (!p.hidden) { p.innerHTML = `<div class="urow">${editorHtml(null)}</div>`; bindEditor(p.querySelector('.editor'), null); p.querySelector('.e-user').focus(); } };
+
+// ---------- บทบาทและสิทธิ์ (ตาราง) ----------
+function renderMatrix() {
+  const rs = draftRoles;
+  $('#matrix').innerHTML = `<thead><tr><th>สิทธิ์</th><th class="ownercol">👑 เจ้าของ</th>${rs.map((r, i) => `<th><input data-i="${i}" class="rname" value="${esc(r.name)}"><span class="cnt">${r.n_users ? r.n_users + ' คน' : r.key ? 'ยังไม่มีคน' : 'ใหม่'}</span>${!r.n_users ? `<button class="rm" data-i="${i}" type="button">ลบบทบาท</button>` : ''}</th>`).join('')}</tr></thead>
+    <tbody><tr><td>ดูข้อมูลงาน<small>แผนที่ จุด ทีมงาน สถานะวันงาน (ทุกคนได้เสมอ)</small></td><td class="ownercol">✓</td>${rs.map(() => '<td>✓</td>').join('')}</tr>
+    ${R.perms.map((p) => `<tr${p.key === 'scope.volunteer' ? ' style="background:#fff7ed"' : ''}><td>${p.key === 'scope.volunteer' ? '🔒 ' : ''}${esc(p.name)}<small>${esc(p.desc)}</small></td><td class="ownercol">${p.key === 'scope.volunteer' ? '–' : '✓'}</td>${rs.map((r, i) => `<td><input type="checkbox" data-i="${i}" data-p="${p.key}" ${r.perms.includes(p.key) ? 'checked' : ''}></td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#matrix').querySelectorAll('input[type=checkbox]').forEach((c) => c.onchange = () => { const r = draftRoles[+c.dataset.i]; r.perms = c.checked ? [...new Set([...r.perms, c.dataset.p])] : r.perms.filter((x) => x !== c.dataset.p); r.dirty = true; });
+  $('#matrix').querySelectorAll('.rname').forEach((inp) => inp.oninput = () => { const r = draftRoles[+inp.dataset.i]; r.name = inp.value; r.dirty = true; });
+  $('#matrix').querySelectorAll('.rm').forEach((b) => b.onclick = async () => { const r = draftRoles[+b.dataset.i];
+    if (r.key) { try { await api(`/api/org/roles/${r.key}${OQ}`, 'DELETE'); toast('ลบบทบาทแล้ว'); } catch (e) { return toast(e.message); } }
+    draftRoles.splice(+b.dataset.i, 1); if (r.key) await loadTeam(); else renderMatrix(); });
+}
+$('#roleAdd').onclick = () => { draftRoles.push({ key: null, name: 'บทบาทใหม่', perms: [], n_users: 0, dirty: true }); renderMatrix(); const ins = $('#matrix').querySelectorAll('.rname'); ins[ins.length - 1].select(); };
+$('#roleSave').onclick = async () => {
+  $('#roleMsg').textContent = '';
+  try { for (const r of draftRoles.filter((x) => x.dirty)) { if (r.key) await api(`/api/org/roles/${r.key}${OQ}`, 'PUT', { name: r.name, perms: r.perms }); else await api('/api/org/roles' + OQ, 'POST', { name: r.name, perms: r.perms }); }
+    toast('บันทึกบทบาทและสิทธิ์แล้ว'); await loadTeam(); } catch (e) { $('#roleMsg').textContent = e.message; }
+};
+
+// ---------- รหัสผ่านของฉัน ----------
+$('#pwToggle').onclick = () => { $('#pwForm').hidden = !$('#pwForm').hidden; if (!$('#pwForm').hidden) $('#cur').focus(); };
+$('#pwSave').onclick = async () => {
+  $('#pwMsg').textContent = '';
+  if ($('#npw').value !== $('#npw2').value) { $('#pwMsg').textContent = 'รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน'; return; }
+  try { await api('/api/account/password', 'POST', { current: $('#cur').value, password: $('#npw').value }); ['cur', 'npw', 'npw2'].forEach((i) => $('#' + i).value = ''); $('#pwForm').hidden = true; $('#pwMsg').textContent = '✓ เปลี่ยนรหัสผ่านแล้ว'; }
+  catch (e) { $('#pwMsg').textContent = e.message; }
+};
+$('#logout').onclick = async (e) => { e.preventDefault(); await fetch('/api/logout'); location.href = '/login'; };
+load().catch((e) => toast(e.message));
+</script>
+</body>
+</html>

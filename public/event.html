@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · สร้างงาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/app.css?v=25">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Run<span>Ops</span></div>
+  <nav data-evnav="map"></nav><script src="/evnav.js?v=5"></script>
+</header>
+
+<div class="wrap">
+  <aside class="side">
+    <section class="card" data-lock="main">
+      <h2>ข้อมูลงาน</h2>
+      <label class="f">ชื่องาน <input id="name" placeholder="เช่น City Fun Run 2026" required></label>
+      <div class="row">
+        <label class="f">วันงาน <input id="date" type="date"></label>
+        <label class="f">สถานะ <select id="status"><option value="draft">ร่าง (ทดสอบ · เช็กอินได้ตลอด)</option><option value="open">พร้อมใช้งาน</option><option value="live">วันงาน</option><option value="done">จบงาน</option></select></label>
+      </div>
+      <label class="f">สถานที่ <input id="venue" placeholder="เช่น สนามกีฬาจุฬาลงกรณ์มหาวิทยาลัย"></label>
+      <label class="f">ผู้จัด / หน่วยงาน <input id="organizer" placeholder="เช่น ชมรมวิ่งตัวอย่าง"></label>
+    </section>
+
+    <section class="card" data-lock="main">
+      <h2>ระยะและนักวิ่ง <span class="muted">คลิกที่สีเพื่อเปลี่ยน</span></h2>
+      <div class="dists" id="dists">
+        <div class="dist head"><span></span><span>ระยะ</span><span>กม.</span><span>นักวิ่ง</span><span>ปล่อยตัว</span><span></span></div>
+      </div>
+      <div><button class="btn sm" id="addDist" type="button">+ เพิ่มระยะ</button></div>
+    </section>
+
+    <section class="card" data-lock="main">
+      <h2>กติกาวันงาน</h2>
+      <div class="row">
+        <label class="f">เช็กอินเปิด <input id="checkin_open" type="time" value="03:30"></label>
+        <label class="f">เช็กอินปิด <input id="checkin_close" type="time" value="07:00"></label>
+      </div>
+      <div class="row">
+        <label class="f">ยกเลิกล่วงหน้า (ชม.) <input id="cancel_hours" type="number" min="0" value="48"></label>
+        <label class="f">รัศมีเช็กอิน (ม.) <input id="geo_radius_m" type="number" min="20" value="150"></label>
+      </div>
+      <label class="f">โมดูลที่ใช้ <select id="template">
+        <option value="full">งานเต็มรูปแบบ (ทุกโมดูล ทุกทีม)</option>
+        <option value="water">รับเฉพาะจุดน้ำ (แผนที่ + ตัวคำนวณ + อาสา + เช็กอิน)</option>
+        <option value="police">บรีฟตำรวจอย่างเดียว (แผนที่ + ตำรวจ + เช็กอิน + นำเสนอ)</option>
+        <option value="volunteer">งานซ้อมอาสา (อาสา + เช็กอิน)</option>
+      </select></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="auto_approve" type="checkbox"> อาสาเลือกตำแหน่งแล้วยืนยันทันที ไม่ต้องรออนุมัติ</label>
+    </section>
+
+    <section class="card" data-lock="main">
+      <h2>รับสมัครอาสาสมัคร <span class="muted">ลิงก์สมัคร: <a href="/v" target="_blank">ops.example.com/v</a></span></h2>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="volunteer_open" type="checkbox"> เปิดให้อาสาสมัครสมัครเลือกตำแหน่งในงานนี้</label>
+      <label class="f">ข้อความถึงอาสา <input id="volunteer_note" placeholder="เช่น รายงานตัว 04:30 หน้าสนาม รับเสื้อและอาหารเช้า"></label>
+      <label class="f">ค่าตอบแทน/สวัสดิการ <input id="volunteer_pay" placeholder="เช่น 500 บาท + เสื้อ + อาหาร (โอนหลังงาน 7 วัน)"></label>
+      <div class="small muted">จุดที่เปิดให้อาสาเลือก = จุดที่ติ๊ก "เปิดให้อาสาสมัครเลือกจุดนี้" ในฟอร์มแก้จุด (ค่าตั้งต้น: จุดของทีมอาสา)</div>
+    </section>
+
+    <section class="card" id="teamsCard" data-lock="teams" hidden>
+      <h2>ฝ่าย / ทีมงาน <span class="muted">ตำรวจ อาสากู้ภัย เจ้าหน้าที่อุทยาน ฯลฯ เพิ่ม/เปลี่ยนชื่อได้ต่องาน</span></h2>
+      <div class="teamrows" id="teamRows"></div>
+      <div class="tools-row">
+        <select id="teamPreset" class="btn sm"><option value="">+ เพิ่มฝ่าย…</option></select>
+        <button class="btn sm primary" id="teamsSave" type="button">บันทึกฝ่าย</button>
+        <span class="small muted">ฝ่าย "อาสาสมัคร" ลบไม่ได้ (ใช้กับระบบรับสมัคร) แต่เปลี่ยนชื่อได้ · ฝ่ายที่มีจุด/คนอยู่แล้วลบไม่ได้</span>
+      </div>
+    </section>
+
+    <section class="card" id="lmCard" hidden>
+      <h2>แลนด์มาร์ก <span class="muted" id="lmCount"></span></h2>
+      <div class="small muted">แสดงเป็นหมุดรูปในหน้านำเสนอและหน้าแชร์ · โหมดเล่นเส้นทางจะหยุดซูมโชว์การ์ดตามเวลาที่ตั้ง · ลากหมุดบนแผนที่เพื่อย้าย</div>
+      <div class="lmlist" id="lmList"></div>
+      <div class="lmedit" id="lmEdit" hidden>
+        <div class="row"><button type="button" class="lm-f-icon ic" title="เลือกไอคอน">📍</button><label class="f" style="flex:4">ชื่อ <input class="lm-f-name" maxlength="80"></label><label class="f" style="flex:0 0 52px">สี <input class="lm-f-color" type="color"></label></div>
+        <label class="f">คำอธิบายสั้น <input class="lm-f-sub" maxlength="120" placeholder="เช่น ย่านเมืองเก่าริมแม่น้ำ"></label>
+        <label class="f">รายละเอียด <textarea class="lm-f-detail" rows="3" maxlength="2000" placeholder="เช่น วิ่งผ่านหน้ามหาวิทยาลัย ราวกิโลเมตรที่ 1.7–2.3"></textarea></label>
+        <div class="f"><span>รูป</span><div class="lm-f-photo"></div><label class="btn sm">📷 เลือกรูป<input class="lm-f-file" type="file" accept="image/*" hidden></label></div>
+        <div class="row"><label class="f">เครดิตรูป <input class="lm-f-credit" maxlength="160" placeholder="เช่น ภาพ: ชื่อผู้ถ่าย · CC BY-SA"></label><label class="f">ลิงก์เครดิต <input class="lm-f-creditUrl" placeholder="https://"></label></div>
+        <div class="row" style="align-items:end"><label class="f" style="flex:0 0 130px">หยุดโชว์ (วินาที) <input class="lm-f-hold" type="number" min="2" max="60"></label><label class="f" style="flex-direction:row;align-items:center;gap:8px"><input class="lm-f-play" type="checkbox"> หยุดโชว์ตอนเล่นเส้นทาง</label></div>
+        <div class="tools-row"><button type="button" class="btn sm primary lm-f-save">บันทึก</button><button type="button" class="btn sm lm-f-close">ปิด</button><button type="button" class="btn sm lm-f-del" style="margin-left:auto;color:#d23b3b">ลบ</button></div>
+      </div>
+      <div class="tools-row"><button class="btn sm" id="lmAdd" type="button">🏛 ปักแลนด์มาร์ก</button></div>
+    </section>
+
+    <section class="card" id="schedCard" data-lock="sched" hidden>
+      <h2>กำหนดการวันงาน <span class="muted">แสดงเป็นไทม์ไลน์ในหน้าผู้ควบคุม</span></h2>
+      <textarea id="schedule" rows="6" placeholder="บรรทัดละ 1 รายการ เช่น&#10;03:30 ทีมงานเข้าจุด&#10;04:30 พิธีเปิด&#10;05:30 ปล่อยตัว 10K&#10;07:00 Cut off&#10;08:00 จบกิจกรรม"></textarea>
+      <div class="tools-row"><button class="btn sm primary" id="schedSave" type="button">บันทึกกำหนดการ</button><span class="small muted">ถ้าเว้นว่าง ระบบจะใช้เวลาเช็กอินเปิด/ปิดและเวลาปล่อยตัวแต่ละระยะ</span></div>
+    </section>
+
+    <section class="card" id="teamLinkCard" hidden>
+      <h2>ทีมอาสาที่ผูก <span class="muted">ให้ทีมอาสาภายนอกดูแลอาสาของงานนี้</span></h2>
+      <div class="small muted">ส่งรหัสเชิญให้คนดูแลอาสา ไปใส่ในงานอาสาของเขา (ข้อ 5) แล้วเขาจับคู่ตำแหน่งกับจุดของงานนี้ · อาสาของทีมจะขึ้นในหน้าผู้ควบคุมแบบดูอย่างเดียว พร้อมชื่อ เบอร์ และสถานะเช็กอิน</div>
+      <div class="tools-row" id="inviteRow"></div>
+      <div id="teamLinks" class="linklist"></div>
+    </section>
+
+    <section class="card" id="linksCard" hidden>
+      <h2>ลิงก์ดูอย่างเดียว <span class="muted">ส่งให้หัวหน้าทีม/ผู้บังคับบัญชา เปิดดูได้โดยไม่ต้องใช้รหัสผู้จัด</span></h2>
+      <label class="f">ชื่อลิงก์ (ให้ใคร) <input id="linkLabel" placeholder="เช่น สน.ปทุมวัน · หัวหน้าแพทย์"></label>
+      <div class="f"><span>หน้าที่เปิดได้</span><div class="checks" id="linkPages">
+        <label><input type="checkbox" value="present" checked> นำเสนอ</label>
+        <label><input type="checkbox" value="control"> ผู้ควบคุม (ดูสถานะ กดอะไรไม่ได้)</label>
+        <label><input type="checkbox" value="plan"> คำนวณของใช้</label>
+        <label><input type="checkbox" value="supply"> ส่งของ (ติ๊กส่งถึงได้)</label></div></div>
+      <div class="f"><span>เห็นฝ่าย</span><div class="checks" id="linkTeams"></div></div>
+      <div><button class="btn primary" id="linkCreate" type="button">สร้างลิงก์</button></div>
+      <div id="linkList" class="linklist"></div>
+    </section>
+
+    <section class="card" id="pointsCard">
+      <h2>จุดประจำการ <span class="muted" id="pointsCount"></span></h2>
+      <div class="small muted" id="pointsNote">บันทึกงานก่อน แล้วกด 📍 วางจุด บนแผนที่</div>
+      <div class="pfilter" id="pfilter"></div>
+      <div class="plist" id="plist"></div>
+      <div class="pedit" id="pedit" hidden>
+        <div class="row">
+          <label class="f">รหัส <input id="p_code" placeholder="626 / W1"></label>
+          <label class="f" style="flex:3">ชื่อจุด <input id="p_name" placeholder="ปากซอยเจริญกรุง 45"></label>
+        </div>
+        <div class="row">
+          <label class="f">ประเภท <select id="p_kind"></select></label>
+          <label class="f">ทีม <select id="p_team"></select></label>
+        </div>
+        <div class="row">
+          <label class="f">ต้องการ (คน) <input id="p_need" type="number" min="0" value="1"></label>
+          <label class="f">เข้า <input id="p_start" type="time"></label>
+          <label class="f">ออก <input id="p_end" type="time"></label>
+        </div>
+        <div class="row">
+          <label class="f">กม. ที่ <input id="p_km" type="number" step="0.01" min="0"></label>
+          <label class="f">เซกเตอร์ <input id="p_sector" placeholder="1"></label>
+          <label class="f">รัศมี (ม.) <input id="p_radius" type="number" min="20" placeholder="ตามงาน"></label>
+        </div>
+        <label class="f">หมายเหตุ <input id="p_note" placeholder="เช่น ปิดถนนขาออก 05:00–07:00"></label>
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px"><input id="p_open" type="checkbox"> เปิดให้อาสาสมัครเลือกจุดนี้</label>
+        <div class="row">
+          <button class="btn primary sm" id="p_save" type="button">บันทึกจุด</button>
+          <button class="btn sm" id="p_fly" type="button">ดูบนแผนที่</button>
+          <button class="btn sm danger" id="p_del" type="button">ลบจุด</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <button class="btn primary" id="save" type="button">บันทึกงาน</button>
+        <a class="btn" href="/">ยกเลิก</a>
+      </div>
+      <div class="small muted" id="saveNote">ยังไม่ได้บันทึก เส้นทางที่วาดจะถูกบันทึกพร้อมงาน</div>
+    </section>
+  </aside>
+
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="tools">
+      <div class="tools-left">
+        <div class="tools-row">
+          <div class="disttabs" id="disttabs"></div>
+          <div class="group" role="group" aria-label="โหมด">
+            <button class="btn sm" id="modeOff" type="button" title="เลื่อนดูแผนที่">🖐 เลื่อน</button>
+            <button class="btn sm" id="modeDraw" type="button" title="คลิกบนแผนที่เพื่อเพิ่มจุดต่อท้ายเส้น">✏️ วาดเส้น</button>
+            <button class="btn sm" id="modeEdit" type="button" title="ลากจุดเพื่อย้าย คลิกจุดเพื่อลบ">✥ แก้เส้น</button>
+            <button class="btn sm" id="modePoint" type="button" title="คลิกบนแผนที่เพื่อวางจุดประจำการ">📍 วางจุด</button>
+            <select id="pointKind" class="btn sm" title="ประเภทจุดที่จะวาง"></select>
+          </div>
+        </div>
+        <div class="tools-row">
+          <div class="group" role="group" aria-label="แก้เส้นทาง">
+            <button class="btn sm" id="snap" type="button" title="ให้เส้นวิ่งตามถนนจริงระหว่างจุดที่คลิก">🛣 ยึดถนน</button>
+            <button class="btn sm" id="undo" type="button" title="ลบจุดล่าสุด">↶ ย้อน</button>
+            <button class="btn sm" id="loop" type="button" title="ลากเส้นกลับไปจุดเริ่ม">↻ ปิดลูป</button>
+            <button class="btn sm" id="back" type="button" title="วิ่งกลับทางเดิม (ไป-กลับ)">⇄ ไป-กลับ</button>
+            <label class="btn sm" title="นำเข้าไฟล์ GPX / KML / KMZ">📂 GPX/KML<input id="gpx" type="file" accept=".gpx,.kml,.kmz" hidden></label>
+            <button class="btn sm danger" id="clear" type="button">ล้างเส้น</button>
+          </div>
+          <div class="group">
+            <button class="btn sm" id="autoWater" type="button" title="สร้างจุดน้ำตามเส้นทางของระยะที่เลือก">💧 สร้างจุดน้ำทุก <input id="waterKm" type="number" value="2" min="0.5" step="0.5" class="inline-num"> กม.</button>
+          </div>
+        </div>
+      </div>
+      <div class="tools-right">
+        <div class="search"><input id="q" placeholder="ค้นหาสถานที่…"><button class="btn sm" id="go" type="button">ไป</button></div>
+        <div class="group">
+          <button class="btn sm" id="fit" type="button" title="ซูมให้เห็นทั้งเส้น">⤢ ภาพรวม</button>
+          <button class="btn sm" id="btn3d" type="button" title="สลับมุมมอง 2 มิติ / 3 มิติ (ตึกจริง)">⛰ 3D</button>
+          <button class="btn sm" id="btnSat" type="button" title="สลับพื้นหลังแผนที่ / ภาพดาวเทียม">🛰 ดาวเทียม</button>
+        </div>
+      </div>
+    </div>
+    <div class="readout" id="readout"><span class="small">เลือกระยะแล้วกด ✏️ วาด</span></div>
+    <div class="hint" id="hint" hidden></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="/routefx.js?v=2"></script>
+<script src="/teams.js?v=4"></script>
+<script src="/satellite.js?v=1"></script>
+<script src="/event.js?v=25"></script>
+<script src="/editlock.js?v=3"></script>
+<script src="/points.js?v=5"></script>
+<script src="/landmarks.js?v=1"></script>
+</body>
+</html>

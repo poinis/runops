@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RunOps · นำเสนอ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+html, body { height: 100%; } body { overflow: hidden; background: #0f172a; }
+#map { position: absolute; inset: 0; }
+.pt-marker.pres .ico { width: 30px; height: 30px; font-size: 14px; }
+.pt-marker.pres .lbl { font-size: 11px; }
+.pt-marker.pres.sel .ico { box-shadow: 0 0 0 5px rgba(59,130,246,.55), 0 1px 4px rgba(0,0,0,.35); transform: scale(1.15); }
+/* หน้าปก */
+.cover { position: absolute; inset: 0; background: linear-gradient(160deg, rgba(15,23,42,.96), rgba(30,41,59,.92)); color: #fff; display: grid; place-items: center; z-index: 30; padding: 24px; }
+.cover-in { max-width: 820px; width: 100%; display: grid; gap: 22px; }
+.cover .eyebrow { color: #93c5fd; font-weight: 600; letter-spacing: .12em; font-size: 13px; text-transform: uppercase; }
+.cover h1 { font-size: clamp(28px, 5vw, 54px); font-weight: 700; line-height: 1.1; }
+.cover .sub { font-size: 18px; color: #cbd5e1; }
+.cover .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.cover .stat { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 14px 16px; }
+.cover .stat b { display: block; font-size: 30px; font-weight: 700; line-height: 1.1; } .cover .stat span { color: #94a3b8; font-size: 13px; }
+.cover .dists { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover .dist { padding: 6px 14px; border-radius: 999px; font-weight: 600; color: #fff; white-space: nowrap; }
+.cover .go { justify-self: start; display: inline-flex; gap: 10px; align-items: center; background: #ef4444; color: #fff; border: 0; border-radius: 14px; padding: 16px 28px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+.cover .go:hover { background: #dc2626; }
+.cover .hint { color: #64748b; font-size: 13px; }
+/* HUD โหมดเล่นเส้นทาง (สไตล์ Strava) */
+.hud { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 22; background: rgba(15,23,42,.9); color: #fff; border-radius: 18px; padding: 14px 26px; display: grid; gap: 8px; justify-items: center; min-width: 420px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.hud-name { font-size: 22px; font-weight: 700; letter-spacing: .04em; }
+.hud-row { display: flex; gap: 36px; } .hud-row div { display: grid; justify-items: center; } .hud-row b { font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; } .hud-row span { font-size: 13px; color: #94a3b8; }
+.hud-pick { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; } .hud-pick button { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; cursor: pointer; } .hud-pick button.on { background: #ef4444; }
+.replay-head { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 5px solid var(--c, #d23b3b); box-shadow: 0 0 0 6px rgba(255,255,255,.35), 0 2px 8px rgba(0,0,0,.5); }
+/* ป้ายผ่านจุดระหว่างเล่นเส้นทาง */
+.callouts { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 90px; z-index: 21; display: grid; gap: 8px; pointer-events: none; }
+.callout { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.97); border-left: 8px solid var(--c); border-radius: 14px; padding: 12px 18px 12px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.3); font-size: 22px; font-weight: 600; color: var(--ink); animation: callin .35s ease-out; min-width: 300px; }
+.callout .ci { width: 40px; height: 40px; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+.callout small { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 15px; padding-left: 14px; }
+.callout.out { opacity: 0; transform: translateX(-20px); transition: all .5s; }
+@keyframes callin { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: none; } }
+/* แถบควบคุมล่าง */
+.bar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; align-items: center; background: rgba(15,23,42,.92); color: #fff; padding: 8px 10px; border-radius: 14px; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,.35); max-width: calc(100vw - 24px); }
+.bar button { background: rgba(255,255,255,.1); color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; font: inherit; font-size: 15px; cursor: pointer; white-space: nowrap; }
+.bar button:hover { background: rgba(255,255,255,.2); } .bar button.primary { background: #3b82f6; } .bar button.active { background: #2563eb; }
+.bar button.playing { background: #ef4444; }
+.bar .autogrp { display: inline-flex; } .bar .autogrp button { border-radius: 9px 0 0 9px; }
+.bar .autogrp select { background: rgba(255,255,255,.18); color: #fff; border: 0; border-left: 1px solid rgba(255,255,255,.25); border-radius: 0 9px 9px 0; padding: 0 6px; font: inherit; font-size: 14px; cursor: pointer; }
+.bar .autogrp select option { color: #15213b; }
+.bar .count { padding: 0 8px; color: #94a3b8; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* การ์ดจุด */
+.card-pt { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 80px; width: min(400px, calc(100vw - 32px)); background: rgba(255,255,255,.97); border-radius: 16px; padding: 16px 18px; z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.3); display: grid; gap: 8px; }
+.card-pt .code { font-size: 13px; color: var(--muted); font-weight: 500; }
+.card-pt h2 { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.card-pt .team { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; color: #fff; background: #1e3a8a; }
+.card-pt .people { display: flex; flex-wrap: wrap; gap: 6px; }
+.card-pt .person { background: #f1f5f9; border-radius: 8px; padding: 4px 10px; font-size: 14px; }
+.card-pt .person small { color: var(--muted); }
+.card-pt .meta { font-size: 13px; color: var(--muted); }
+/* เลเยอร์/ตัวกรองบนขวา */
+.layers { position: absolute; top: 12px; right: 12px; z-index: 20; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
+.layers button { background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.layers button.off { opacity: .45; text-decoration: line-through; }
+.legend-d { position: absolute; top: 12px; left: 12px; z-index: 20; background: rgba(255,255,255,.95); border-radius: 12px; padding: 8px 12px; display: grid; gap: 4px; font-size: 13px; }
+.legend-d span i { display: inline-block; width: 22px; height: 5px; border-radius: 3px; margin-right: 8px; vertical-align: 2px; }
+.sched { position: absolute; right: 12px; bottom: 80px; z-index: 20; background: rgba(255,255,255,.95); border-radius: 12px; padding: 10px 14px; font-size: 13px; display: grid; gap: 2px; max-width: 280px; }
+.sched b { font-variant-numeric: tabular-nums; margin-right: 8px; }
+/* เลือกหมวดบนหน้าปก */
+.chaps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.chap { display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.14); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.chap:has(input:checked) { border-color: #60a5fa; background: rgba(59,130,246,.18); }
+.chap.none { opacity: .4; cursor: default; }
+.chap input { width: 20px; height: 20px; margin-top: 4px; accent-color: #3b82f6; }
+.chap .ci { font-size: 24px; line-height: 1.2; } .chap b { font-size: 16px; } .chap em { font-style: normal; color: #93c5fd; font-size: 13px; } .chap small { color: #94a3b8; font-size: 12.5px; }
+/* สไลด์หัวหมวด */
+.chapter { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 60px; bottom: 80px; width: min(400px, calc(100vw - 32px)); background: rgba(15,23,42,.94); color: #fff; border-radius: 18px; padding: 22px 24px; z-index: 20; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: grid; gap: 10px; align-content: start; overflow: auto; }
+.chapter .ch-ico { font-size: 44px; line-height: 1; } .chapter h2 { font-size: 30px; font-weight: 700; line-height: 1.1; } .chapter .ch-sub { color: #94a3b8; font-size: 14px; }
+.kgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.kgrid div { background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 10px; } .kgrid b { display: block; font-size: 24px; font-weight: 700; line-height: 1.1; } .kgrid span { font-size: 12px; color: #94a3b8; }
+.card-pt .kgrid { grid-template-columns: repeat(4, 1fr); } .card-pt .kgrid div { background: #f1f5f9; } .card-pt .kgrid b { font-size: 18px; color: var(--ink); } .card-pt .kgrid span { color: var(--muted); font-size: 11px; }
+.klist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; } .klist span { background: rgba(255,255,255,.1); border-radius: 8px; padding: 3px 9px; font-size: 13px; }
+.krow { font-size: 15px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+.card-pt .body { font-size: 16px; line-height: 1.5; } .card-pt .duty { font-size: 14px; background: #fff8e6; border-radius: 8px; padding: 6px 10px; }
+/* ปุ่มเล่นเส้นทางบนหน้าปก */
+.cover .replays { display: flex; gap: 8px; flex-wrap: wrap; }
+.cover .rp { background: rgba(255,255,255,.08); border: 1.5px solid var(--c); color: #fff; border-radius: 12px; padding: 10px 16px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.cover .rp:hover { background: var(--c); }
+.cover .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+/* หน้าสาธารณะ: ซ่อนสิ่งที่เป็นของทีมงาน */
+body.pub .sched, body.pub .chap.none { display: none; }
+/* ระหว่างเล่นเส้นทาง: ซ่อนปุ่มเลื่อนสไลด์ ปุ่มหยุด/เล่นต่อขึ้นหน้าสุด */
+body.replaying .bar #prev, body.replaying .bar #next, body.replaying .bar .count, body.replaying .bar .autogrp, body.replaying .bar #overview { display: none; }
+body.replaying .bar #btnPause { order: -2; background: #2563eb; } body.replaying .bar #btnReplay { order: -1; }
+/* การ์ดรายละเอียดตอนเล่นเส้นทาง (ใช้ .lm-card ใน app.css) */
+#info { bottom: 84px; }
+/* แชร์ */
+.share { position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.6); display: grid; place-items: center; padding: 16px; }
+.share-in { background: #fff; color: #111; border-radius: 18px; width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px 20px 20px; display: grid; gap: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.share-in h2 { font-size: 20px; font-weight: 700; display: flex; align-items: center; } .share-in h2 button { margin-left: auto; border: 0; background: #f1f5f9; border-radius: 10px; width: 34px; height: 34px; cursor: pointer; font-size: 15px; }
+.share-in label { display: grid; gap: 4px; font-size: 13px; color: #475569; }
+.share-in input, .share-in select, .share-in textarea { font: inherit; font-size: 14px; border: 1px solid #d7dce5; border-radius: 10px; padding: 8px 10px; color: #111; background: #fff; width: 100%; }
+.share-in textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; resize: vertical; }
+.share-in .row2 { display: flex; gap: 8px; } .share-in .row2 > * { flex: 1; min-width: 0; }
+.share-in .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.share-in .btns button { border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: #e2e8f0; color: #111; }
+.share-in .btns button.primary { background: #2563eb; color: #fff; }
+.share-in .note { font-size: 12.5px; color: #64748b; background: #f8fafc; border-radius: 10px; padding: 8px 10px; line-height: 1.5; }
+/* ---------- มือถือ / ฝังในกรอบเล็ก ---------- */
+@media (max-width: 700px), (max-height: 520px) {
+  .sched, .legend-d, .layers { display: none; }
+  .bar { left: 8px; right: 8px; transform: none; max-width: none; overflow-x: auto; scrollbar-width: none; bottom: max(8px, env(safe-area-inset-bottom)); padding: 6px; border-radius: 12px; }
+  .bar::-webkit-scrollbar { display: none; }
+  .bar button { padding: 9px 11px; font-size: 13px; flex: none; } .bar .count { padding: 0 4px; font-size: 12px; flex: none; }
+  .bar .autogrp { flex: none; }
+  .hud { top: max(8px, env(safe-area-inset-top)); min-width: 0; width: calc(100% - 16px); padding: 8px 12px; gap: 4px; border-radius: 14px; }
+  .hud-name { font-size: 14px; } .hud-row { gap: 20px; } .hud-row b { font-size: 22px; } .hud-row span { font-size: 11px; }
+  .hud-pick button { padding: 4px 10px; font-size: 12px; }
+  .callouts { left: 8px; right: 8px; bottom: auto; top: 128px; }
+  .callout { min-width: 0; font-size: 15px; padding: 8px 12px 8px 10px; border-left-width: 6px; } .callout .ci { width: 30px; height: 30px; font-size: 15px; }
+  #info, .lm-card { left: 8px; right: 8px; width: auto; bottom: 64px; max-height: 52%; border-radius: 18px; }
+  .lm-head { padding: 12px 12px 10px; gap: 10px; } .lm-head h3 { font-size: 18px; } .lm-head p { font-size: 13px; } .lm-ic.big { width: 46px; height: 46px; font-size: 22px; }
+  .lm-photo { max-height: 140px; } .lm-body { padding: 10px 12px 12px; } .lm-body p { font-size: 14px; margin-bottom: 8px; } .lm-body dl { font-size: 13px; padding-top: 8px; }
+  .lm-lb { max-width: 140px; }
+  .card-pt { left: 8px; width: calc(100% - 16px); bottom: 64px; max-height: 50%; overflow: auto; padding: 12px 14px; } .card-pt h2 { font-size: 19px; }
+  .chapter { top: 8px; bottom: auto; left: 8px; width: calc(100% - 16px); max-height: 48vh; padding: 14px 16px; } .chapter h2 { font-size: 22px; } .chapter .ch-ico { font-size: 32px; }
+  .cover { place-items: start center; overflow: auto; padding: 16px; } .cover-in { gap: 14px; }
+  .cover .sub { font-size: 15px; } .cover .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; } .cover .stat b { font-size: 22px; } .cover .stat { padding: 10px 12px; }
+  .chaps { grid-template-columns: 1fr; } .chap.none { display: none; } .cover .go { font-size: 17px; padding: 12px 20px; } .cover .hint { display: none; }
+}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="legend-d" id="legend"></div>
+<div class="layers" id="layers"></div>
+<div class="sched" id="sched" hidden></div>
+<div class="card-pt" id="card" hidden></div>
+<div class="lm-card" id="info" hidden></div>
+<div class="callouts" id="callouts"></div>
+<div class="hud" id="hud" hidden><div class="hud-name" id="hudName"></div><div class="hud-row"><div><b id="hudKm">0.0</b><span>กม.</span></div><div><b id="hudPct">0</b><span>%</span></div><div><b id="hudTurn">—</b><span>ถัดไป</span></div></div><div class="hud-pick" id="hudPick"></div></div>
+<div class="chapter" id="chapter" hidden></div>
+<div class="bar">
+  <button id="prev" type="button" title="จุดก่อนหน้า (←)">◀</button>
+  <span class="count" id="count">ภาพรวม</span>
+  <button id="next" class="primary" type="button" title="ถัดไป (→ หรือ Space)">ถัดไป ▶</button>
+  <button id="overview" type="button" title="มุมภาพรวม (Esc)">⤢ ภาพรวม</button>
+  <button id="btn3d" type="button">⛰ 3D</button>
+  <button id="btnSat" type="button" title="พื้นหลังดาวเทียม">🛰 ดาวเทียม</button>
+  <button id="btnReplay" type="button" title="เล่นเส้นทาง: เส้นวาดไปตามถนน กล้องตามหลัง (R)">🏃 เล่นเส้นทาง</button>
+  <button id="btnPause" type="button" title="หยุดชั่วคราว / เล่นต่อ (Space)" hidden>❚❚ หยุดชั่วคราว</button>
+  <span class="autogrp"><button id="btnAuto" type="button" title="เล่นอัตโนมัติ (A)">▶ อัตโนมัติ</button><select id="autoSel" title="วินาทีต่อจุด"></select></span>
+  <button id="btnShare" type="button" title="แชร์ลิงก์ / โค้ดฝังเว็บอื่น">🔗 แชร์</button>
+  <button id="btnCover" type="button">หน้าปก</button>
+</div>
+<div class="cover" id="cover">
+  <div class="cover-in">
+    <div class="eyebrow">แผนการจัดวางกำลัง · RunOps</div>
+    <h1 id="cvName">กำลังโหลด…</h1>
+    <div class="sub" id="cvSub"></div>
+    <div class="stats" id="cvStats"></div>
+    <div class="chaps" id="cvChapters"></div>
+    <div class="replays" id="cvReplay"></div>
+    <div class="actions"><button class="go" id="go" type="button">เริ่มนำเสนอ ▶</button></div>
+    <div class="hint">ติ๊กเลือกหมวดที่จะนำเสนอ · ใช้ปุ่ม → / ← หรือคลิกเกอร์เลื่อนทีละสไลด์ · Esc = ภาพรวม · Home = กลับหน้าปก</div>
+  </div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="/routefx.js?v=2"></script>
+<div class="share" id="share" hidden>
+  <div class="share-in" role="dialog" aria-label="แชร์">
+    <h2>🔗 แชร์ / ฝังในเว็บอื่น <button type="button" id="shClose" aria-label="ปิด">✕</button></h2>
+    <div class="small" id="shMsg"></div>
+    <div id="shOut" hidden style="display:grid;gap:12px">
+      <div class="row2"><label>เปิดมาแล้วให้แสดง <select id="shDist"></select></label><label style="flex:0 0 120px">ความสูงกรอบ <select id="shH"><option value="480">480 px</option><option value="560" selected>560 px</option><option value="640">640 px</option><option value="720">720 px</option></select></label></div>
+      <label>ลิงก์ (เปิดได้ไม่ต้องใช้รหัส) <input id="shUrl" readonly></label>
+      <div class="btns"><button type="button" class="primary" id="shCopyUrl">คัดลอกลิงก์</button><button type="button" id="shNative">แชร์…</button><button type="button" id="shOpen">เปิดดู</button></div>
+      <label>โค้ดฝังเว็บ (วางในหน้าเว็บ / WordPress บล็อก HTML) <textarea id="shCode" rows="4" readonly></textarea></label>
+      <div class="btns"><button type="button" class="primary" id="shCopyCode">คัดลอกโค้ดฝัง</button></div>
+      <div class="note">หน้าแชร์เป็นแบบสาธารณะ แสดงเฉพาะเส้นทาง จุดบริการนักวิ่ง (น้ำ พยาบาล อาหาร ฝากของ เส้นชัย) และแลนด์มาร์ก · ไม่แสดงชื่อ เบอร์ จำนวนของ และจุดตำรวจ/มาร์แชล · ยกเลิกลิงก์ได้ที่หน้าแผนที่ › ลิงก์ดูอย่างเดียว</div>
+    </div>
+  </div>
+</div>
+<script src="/teams.js?v=4"></script>
+<script src="/landmarks.js?v=1"></script>
+<script src="/present.js?v=17"></script>
+</body>
+</html>

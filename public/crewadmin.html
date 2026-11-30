@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · ลงทะเบียนหน้างาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+.box h2 { font-size: 17px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .box h2 .r { margin-left: auto; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+textarea { font: inherit; padding: 10px; border: 1px solid var(--line-strong); border-radius: 8px; min-height: 150px; width: 100%; }
+.qrwrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; } #qr { background: #fff; padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
+.code { font-size: 22px; font-weight: 700; letter-spacing: .15em; color: var(--accent, #1d4ed8); }
+table.pts { width: 100%; border-collapse: collapse; font-size: 14px; } table.pts td, table.pts th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; } table.pts .num { text-align: right; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; min-width: 80px; } .bar i { display: block; height: 100%; background: #16a34a; }
+.hero { background: #eef6ff; border: 1px solid #c7dcf7; border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div><nav data-evnav="team"></nav><script src="/evnav.js?v=5"></script></header>
+<main class="page">
+  <div class="head"><div><h1 id="title">ลงทะเบียนหน้างาน</h1><div class="small muted" id="sub"></div></div></div>
+  <section class="hero" id="off" hidden>
+    <h2>📋 ลงทะเบียนหน้างาน (เด็กจุดน้ำไม่ต้องสมัครล่วงหน้า)</h2>
+    <div>ติด QR ที่โต๊ะลงทะเบียน → เด็กสแกน เข้าด้วย LINE → กรอกชื่อ เบอร์ มหาวิทยาลัย บัญชี/QR รับเงิน ถ่ายรูปหน้า → เลือกจุดน้ำ → ได้รับการยืนยันทันที แล้วเช็กอิน/เช็กเอาต์จากมือถือตัวเอง · หัวหน้าจุดใส่รหัสแล้วเห็นคนในจุด เช็กอิน/เอาต์แทนได้</div>
+    <div class="small muted">จุดที่เด็กเลือกได้ = จุดที่ติ๊ก "เปิดให้สมัคร" ในหน้าแผนที่ · จำนวนรับต่อจุด = "รับ (คน)" ของจุด</div>
+    <div><button class="btn primary" id="enable" type="button">เปิดลงทะเบียนหน้างานในงานนี้</button></div>
+  </section>
+  <div id="on" hidden style="display:grid;gap:16px">
+    <section class="box"><h2>QR ลงทะเบียน <span class="small muted" id="joined"></span></h2>
+      <div class="qrwrap"><div id="qr"></div><div style="display:grid;gap:8px"><code id="link"></code>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" id="open" target="_blank" rel="noopener">เปิดหน้าลงทะเบียน</a><button class="btn sm" id="copy" type="button">คัดลอกลิงก์</button></div>
+        <div class="small muted">พิมพ์ QR นี้ติดโต๊ะลงทะเบียน หรือใส่ใน rich menu ของ LINE งาน</div></div></div></section>
+    <section class="box"><h2>ตั้งค่า <span class="r"><button class="btn primary sm" id="save" type="button">บันทึก</button></span></h2>
+      <div class="grid2">
+        <label class="f">สถานะ<select id="open_"><option value="1">เปิดรับลงทะเบียน</option><option value="0">ปิดรับ</option></select></label>
+        <label class="f">รหัสหัวหน้าจุด<input id="lead_code" maxlength="12"></label>
+        <label class="f">LINE ที่ใช้เข้าระบบ<select id="line_profile"><option value="">LINE หลัก</option></select></label>
+        <label class="f">วิธีเลือกจุด<select id="free_mode"><option value="0">เด็กเลือกจุดตอนสมัคร</option><option value="1">ไม่เลือกตอนสมัคร — เลือกจุดใกล้ตัวตอนเช็กอิน (GPS)</option></select></label>
+        <label class="f">เช็กอินได้ตั้งแต่วันที่ (โหมด GPS)<input id="ck_from" type="date"></label>
+        <label class="f">ชื่อประเภทหลัก (ว่าง = Staff ปกติ)<input id="staff_label" placeholder="เช่น นักศึกษา"></label>
+        <label class="f">ถามมหาวิทยาลัย / สถาบัน<select id="ask_unit"><option value="1">ถาม</option><option value="0">ไม่ถาม (รวมหน่วยงานทีมแพทย์)</option></select></label>
+        <label class="f">ประเภททีมแพทย์ (ต้องมีจุดฝ่ายแพทย์)<select id="medic_on"><option value="1">เปิด</option><option value="0">ปิด</option></select></label>
+        <label class="f">ประเภททีมเส้นทาง (ต้องมีจุดฝ่ายทีมเส้นทาง)<select id="route_on"><option value="1">เปิด</option><option value="0">ปิด</option></select></label>
+        <label class="f">ลงทะเบียนด้วยเบอร์โทร<select id="phone_login"><option value="1">เปิด (LINE หรือเบอร์โทร)</option><option value="0">ปิด — LINE อย่างเดียว</option></select></label>
+        <label class="f">ตัวเลือก กยส. ตอนสมัคร<select id="kys"><option value="0">ไม่มี (ปกติ)</option><option value="1">มี — Staff ปกติ / กยส.</option></select></label>
+      </div>
+      <label class="f">ประเภทอาสาสมัครให้เลือกตอนสมัคร (บรรทัดละ "ชื่อ|คำอธิบาย" · ว่าง = ไม่ถาม)<textarea id="groups" style="min-height:90px" placeholder="จุดพื้นที่จัดงาน (ฝากของ/หน้าเส้น/อาหาร)|ศุกร์–เสาร์–อาทิตย์"></textarea></label>
+      <div class="small muted" id="lineNote"></div>
+      <label class="f">มหาวิทยาลัย / สถาบันให้เลือก (บรรทัดละชื่อ · เด็กเลือก "อื่นๆ" พิมพ์เองได้)<textarea id="universities" placeholder="มหาวิทยาลัยบูรพา&#10;มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตศรีราชา"></textarea></label>
+      <label class="f">ข้อความถึงเด็ก (เวลารายงานตัว ค่าตอบแทน การโอนเงิน)<textarea id="note" style="min-height:90px"></textarea></label>
+    </section>
+    <section class="box"><h2>จุดที่เปิดให้เลือก</h2><div class="wrapx"><table class="pts"><thead><tr><th>จุด</th><th>ชื่อ</th><th class="num">ลงแล้ว / รับ</th><th></th></tr></thead><tbody id="pts"></tbody></table></div>
+      <div class="small muted">เปลี่ยนจำนวนรับหรือเปิด/ปิดจุดได้ที่หน้า "ข้อมูลงาน" · ดูรายชื่อ/มหาวิทยาลัย/บัญชี ที่หน้า "ทีมงาน"</div></section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); };
+const api = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname); throw new Error('login'); } if (!r.ok) throw new Error(j.error || r.status); return j; };
+const ID = Number(location.pathname.split('/')[2]);
+let D = null, qrDone = false;
+async function load() {
+  D = await api(`/api/crew/${ID}/setup`);
+  $('#title').textContent = '📋 ลงทะเบียนหน้างาน · ' + D.event.name; $('#sub').textContent = D.event.date || '';
+  $('#off').hidden = D.enabled; $('#on').hidden = !D.enabled; if (!D.enabled) return;
+  const c = D.cfg;
+  $('#line_profile').innerHTML = '<option value="">LINE หลัก</option>' + D.profiles.map((p) => `<option value="${p}">${p}</option>`).join('');
+  $('#open_').value = c.open ? '1' : '0'; $('#lead_code').value = c.lead_code || ''; $('#line_profile').value = c.line_profile || ''; $('#universities').value = c.universities || ''; $('#note').value = c.note || ''; $('#free_mode').value = c.free_mode ? '1' : '0'; $('#kys').value = c.kys === 1 ? '1' : '0'; $('#phone_login').value = c.phone_login === 0 ? '0' : '1'; $('#ask_unit').value = c.ask_unit === 0 ? '0' : '1'; $('#medic_on').value = c.medic_on === 0 ? '0' : '1'; $('#route_on').value = c.route_on === 0 ? '0' : '1'; $('#staff_label').value = c.staff_label || ''; $('#ck_from').value = c.ck_from || ''; $('#groups').value = c.groups || '';
+  $('#lineNote').textContent = D.line ? '✓ เข้าระบบด้วย LINE ได้' : '⚠️ LINE ที่เลือกยังไม่ได้ตั้งค่าบนเซิร์ฟเวอร์ (เด็กใช้ "ลงทะเบียนด้วยเบอร์โทร" ไปก่อน)';
+  const ty = D.types || {}, gr = D.groups || {}; $('#joined').textContent = `ลงทะเบียนแล้ว ${D.joined} คน · Staff ${ty.staff || 0} · กยส. ${ty.kys || 0}` + Object.entries(gr).filter(([g]) => g).map(([g, n]) => ` · ${g} ${n}`).join('');
+  const url = `${location.origin}/j/${ID}`; $('#link').textContent = url; $('#open').href = url;
+  if (!qrDone) { new QRCode($('#qr'), { text: url, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M }); qrDone = true; }
+  $('#pts').innerHTML = D.points.map((p) => `<tr><td><b>${esc(p.code || '')}</b></td><td>${esc(p.name)}</td><td class="num">${p.taken} / ${p.need_count}</td><td><div class="bar"><i style="width:${Math.min(100, p.need_count ? p.taken / p.need_count * 100 : 0)}%"></i></div></td></tr>`).join('')
+    || '<tr><td colspan="4" class="muted">ยังไม่มีจุดที่เปิดให้สมัคร · ไปที่หน้า "ข้อมูลงาน" ติ๊ก "เปิดให้สมัคร" ที่จุดน้ำ</td></tr>';
+}
+$('#enable').onclick = async () => { try { await api(`/api/crew/${ID}/setup`, 'PUT', {}); toast('เปิดแล้ว'); load(); } catch (e) { toast(e.message); } };
+$('#save').onclick = async () => { try { await api(`/api/crew/${ID}/setup`, 'PUT', { open: $('#open_').value === '1', lead_code: $('#lead_code').value, line_profile: $('#line_profile').value, universities: $('#universities').value, note: $('#note').value, free_mode: $('#free_mode').value === '1', kys: $('#kys').value === '1', phone_login: $('#phone_login').value === '1', ask_unit: $('#ask_unit').value === '1', medic_on: $('#medic_on').value === '1', route_on: $('#route_on').value === '1', staff_label: $('#staff_label').value, ck_from: $('#ck_from').value, groups: $('#groups').value }); toast('บันทึกแล้ว'); load(); } catch (e) { toast(e.message); } };
+$('#copy').onclick = async () => { try { await navigator.clipboard.writeText($('#link').textContent); toast('คัดลอกแล้ว'); } catch { window.prompt('คัดลอกลิงก์:', $('#link').textContent); } };
+setInterval(() => { if (D && D.enabled) load().catch(() => {}); }, 30000);
+load().catch((e) => { if (e.message !== 'login') toast(e.message); });
+</script>
+</body>
+</html>

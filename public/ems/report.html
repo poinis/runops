@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แจ้งเหตุทีมแพทย์</title>
+<meta name="theme-color" content="#d6281f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="/ems/em.css?v=4">
+<style>
+  body { background: var(--paper); }
+  .phone { padding-bottom: 130px; }
+  .evname { font-size: var(--fs-sm); font-weight: 600; color: var(--red); display: flex; align-items: center; gap: 8px; }
+  .evname i { width: 14px; height: 14px; background: var(--red); display: inline-block; clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); }
+  .hotline { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: var(--r); background: var(--green-soft); margin-top: 14px; }
+  .hotline b { color: var(--green); }
+  .bibbox { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: var(--r); }
+  .bibbox .b { font-size: 26px; font-weight: 700; letter-spacing: .02em; }
+  .bibbox .who { color: var(--muted); font-size: var(--fs-sm); }
+  .bibbox .who b { color: var(--ink); font-size: var(--fs); }
+  .sev { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sev button { min-height: 72px; border-radius: var(--r); border: 2px solid var(--line-strong); background: var(--paper); display: grid; gap: 2px; align-content: center; justify-items: center; font-weight: 700; font-size: 17px; }
+  .sev button small { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .sev button[aria-pressed="true"] { color: #fff; }
+  .sev button[aria-pressed="true"] small { color: rgba(255,255,255,.85); }
+  .sev button.s1[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
+  .sev button.s2[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); }
+  .sev button.s3[aria-pressed="true"] { background: #4a5568; border-color: #4a5568; }
+  .loc { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r); background: var(--panel-2); }
+  .loc .st { flex: 1; }
+  .loc .st b { display: block; }
+  .loc.ok { background: var(--green-soft); }
+  .loc.bad { background: var(--amber-soft); }
+  #map { height: 220px; margin-top: 10px; }
+  .kmrow { display: flex; gap: 8px; align-items: end; margin-top: 10px; }
+  .kmrow label.f { flex: 1; }
+  .photo { display: flex; gap: 10px; align-items: center; }
+  .photo img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  .closed { padding: 20px; border-radius: var(--r-lg); background: var(--panel-2); margin-top: 20px; }
+  .testbar { background: var(--amber-soft); color: #7a4d00; font-size: var(--fs-sm); padding: 8px 16px; text-align: center; font-weight: 600; }
+  .switch { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-weight: 500; }
+  .switch input { width: 22px; height: 22px; }
+  .sending { position: fixed; inset: 0; background: rgba(255,255,255,.92); display: grid; place-items: center; text-align: center; z-index: 50; font-size: 20px; font-weight: 600; }
+  .sending .ring { width: 56px; height: 56px; border-radius: 50%; border: 6px solid var(--line); border-top-color: var(--red); animation: spin .9s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div id="testbar" class="testbar" hidden>โหมดทดสอบ: ระบบรับแจ้งเหตุได้ทุกเวลา</div>
+<main class="phone">
+  <header class="hero">
+    <div class="evname"><i></i><span id="evname">กำลังโหลด…</span></div>
+    <h1>แจ้งเหตุให้ทีมแพทย์</h1>
+    <p>ทีมแพทย์ที่ใกล้ที่สุดจะเห็นทันทีและโทรกลับหาคุณ</p>
+    <div class="hotline" id="hotline" hidden><span>ถ้าหมดสติ ไม่หายใจ โทรเลย</span><a class="btn call sm" id="hotline-btn" href="#">โทรสายด่วน</a></div>
+  </header>
+
+  <div id="closed" class="closed" hidden></div>
+
+  <form id="form" hidden novalidate>
+    <section class="step">
+      <h2>ใครบาดเจ็บ</h2>
+      <div class="bibbox" id="bibbox"></div>
+      <label class="switch"><input type="checkbox" id="for_other"> ฉันแจ้งแทนคนอื่น</label>
+      <label class="f" id="bib-other" hidden>เบอร์บิบของผู้บาดเจ็บ (ถ้าเห็น)<input id="bib_other" inputmode="numeric" placeholder="เช่น 1031"></label>
+    </section>
+
+    <section class="step">
+      <h2>ร้ายแรงแค่ไหน</h2>
+      <div class="sev" role="group" aria-label="ระดับความรุนแรง">
+        <button type="button" class="s1" data-sev="1" aria-pressed="false">ฉุกเฉิน<small>หมดสติ เจ็บอก ชัก</small></button>
+        <button type="button" class="s2" data-sev="2" aria-pressed="true">เร่งด่วน<small>เดินไม่ไหว หน้ามืด</small></button>
+        <button type="button" class="s3" data-sev="3" aria-pressed="false">ทั่วไป<small>แผลถลอก ขอยา</small></button>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2>อาการ <small>เลือกได้หลายข้อ</small></h2>
+      <div class="chips" id="chips"></div>
+      <label class="f" style="margin-top:12px">รายละเอียดเพิ่มเติม / จุดสังเกตใกล้เคียง<textarea id="note" rows="2" placeholder="เช่น นั่งอยู่ริมทางหน้าร้าน 7-11 ใส่เสื้อเขียว"></textarea></label>
+    </section>
+
+    <section class="step">
+      <h2>อยู่ตรงไหน</h2>
+      <div class="loc" id="loc"><div class="st"><b>กำลังหาตำแหน่งจาก GPS…</b><span class="small muted">ถ้าเครื่องถามสิทธิ์ตำแหน่ง กด "อนุญาต"</span></div><button type="button" class="btn sm" id="btn-gps">ลองใหม่</button></div>
+      <div id="map" class="map"></div>
+      <p class="small muted" style="margin:8px 0 0">ตำแหน่งไม่ตรง? แตะบนแผนที่เพื่อย้ายหมุด</p>
+      <div class="kmrow" id="kmrow" hidden>
+        <label class="f">หรือบอก กม. บนเส้นทาง<input id="km" inputmode="decimal" placeholder="เช่น 17.5"></label>
+        <label class="f">ระยะ<select id="route_id"></select></label>
+      </div>
+    </section>
+
+    <section class="step">
+      <h2>เบอร์โทรของคุณ <small>ทีมแพทย์จะโทรกลับเบอร์นี้</small></h2>
+      <label class="f"><span class="sr">เบอร์โทร</span><input id="phone" type="tel" inputmode="tel" placeholder="08x xxx xxxx" autocomplete="tel" required></label>
+      <div class="photo" style="margin-top:12px">
+        <img id="preview" hidden alt="">
+        <label class="btn sm" for="photo">ถ่ายรูป (ไม่บังคับ)</label>
+        <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+      </div>
+    </section>
+  </form>
+</main>
+<div class="sticky-cta" id="cta" hidden><button type="button" class="btn red lg" id="send">แจ้งทีมแพทย์ตอนนี้</button></div>
+<div class="sending" id="sending" hidden><div><div class="ring"></div>กำลังส่งให้ทีมแพทย์…</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script src="/ems/em.js?v=4"></script>
+<script>
+(async () => {
+  const { $, $$, html, raw, api, toast, SYMPTOMS, geolocate, esc } = EM;
+  const parts = location.pathname.split('/').filter(Boolean);   // r / slug / bib?
+  const slug = parts[2], bibFromQr = parts[3] ? decodeURIComponent(parts[3]) : '';
+  let D, sev = 2, pos = null, locSource = 'none', photoData = null, map, marker;
+  try { D = await api(`/api/ems/r/${slug}${bibFromQr ? '?bib=' + encodeURIComponent(bibFromQr) : ''}`); } catch (e) { $('#evname').textContent = 'ไม่พบงานนี้'; return; }
+  document.title = `แจ้งเหตุ · ${D.event.name}`;
+  $('#evname').textContent = D.event.name;
+  if (D.event.hotline) { $('#hotline').hidden = false; $('#hotline-btn').href = 'tel:' + D.event.hotline; }
+  if (D.window.test) $('#testbar').hidden = false;
+  if (!D.window.open) {
+    $('#closed').hidden = false;
+    $('#closed').innerHTML = html`<h2>ยังไม่เปิดรับแจ้งเหตุ</h2><p>${D.window.reason || ''}</p>${D.event.public_note ? raw(`<p class="muted">${esc(D.event.public_note)}</p>`) : ''}${D.event.hotline ? raw(`<p>เหตุฉุกเฉินโทร <a href="tel:${esc(D.event.hotline)}"><b>${esc(D.event.hotline)}</b></a> หรือ <a href="tel:1669"><b>1669</b></a></p>`) : raw('<p>เหตุฉุกเฉินโทร <a href="tel:1669"><b>1669</b></a></p>')}`;
+    return;
+  }
+  $('#form').hidden = false; $('#cta').hidden = false;
+
+  // ใครบาดเจ็บ
+  const bb = $('#bibbox');
+  if (D.runner && !D.runner.unknown) bb.innerHTML = html`<span class="b">${D.runner.bib}</span><span class="who"><b>${D.runner.name || 'นักวิ่ง'}</b><br>${D.runner.distance || ''}</span>`;
+  else if (D.runner) bb.innerHTML = html`<span class="b">${D.runner.bib}</span><span class="who">ไม่พบบิบนี้ในรายชื่อ แต่แจ้งได้ตามปกติ</span>`;
+  else bb.innerHTML = html`<label class="f" style="flex:1">เบอร์บิบ (ถ้ารู้)<input id="bib_manual" inputmode="numeric" placeholder="เช่น 1031"></label>`;
+  $('#for_other').onchange = (e) => { $('#bib-other').hidden = !e.target.checked; };
+
+  // ระดับ
+  $$('.sev button').forEach((b) => b.onclick = () => { sev = +b.dataset.sev; $$('.sev button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+  // อาการ
+  $('#chips').innerHTML = SYMPTOMS.map(([s]) => `<button type="button" class="chip" aria-pressed="false">${s}</button>`).join('');
+  $$('#chips .chip').forEach((c) => c.onclick = () => { const on = c.getAttribute('aria-pressed') !== 'true'; c.setAttribute('aria-pressed', on); const lv = SYMPTOMS.find(([s]) => s === c.textContent)?.[1]; if (on && lv === 1 && sev > 1) $$('.sev button')[0].click(); });
+
+  // แผนที่ + ตำแหน่ง
+  const center = pos ? [pos.lng, pos.lat] : (D.event.center || [100.5, 13.75]);
+  map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center, zoom: D.event.zoom || 13, attributionControl: { compact: true } });
+  map.on('load', () => {
+    for (const r of D.routes) if (r.coords) { map.addSource('r' + r.id, { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: r.coords } } }); map.addLayer({ id: 'r' + r.id, type: 'line', source: 'r' + r.id, paint: { 'line-color': r.color || '#d6281f', 'line-width': 4, 'line-opacity': .7 } }); }
+    for (const p of D.points) if (p.lng != null && p.kind !== 'water') { const el = document.createElement('div'); el.className = 'mk pt ' + p.kind; el.innerHTML = `<div class="sq">${esc(p.code || '')}</div>`; new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map); }
+  });
+  map.on('click', (e) => setPos({ lng: e.lngLat.lng, lat: e.lngLat.lat, accuracy_m: null }, 'map'));
+  function setPos(p, src) {
+    pos = p; locSource = src;
+    if (!marker) { const el = document.createElement('div'); el.className = 'mk ic sev' + sev; el.innerHTML = '<div class="pin"><span>!</span></div>'; marker = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: true }).setLngLat([p.lng, p.lat]).addTo(map); marker.on('dragend', () => { const l = marker.getLngLat(); setPos({ lng: l.lng, lat: l.lat, accuracy_m: null }, 'map'); }); }
+    else marker.setLngLat([p.lng, p.lat]);
+    if (src === 'gps') map.easeTo({ center: [p.lng, p.lat], zoom: 16 });
+    const el = $('#loc'); el.className = 'loc ok';
+    el.innerHTML = html`<div class="st"><b>${src === 'gps' ? 'ได้ตำแหน่งจาก GPS แล้ว' : 'ใช้ตำแหน่งที่ปักบนแผนที่'}</b><span class="small muted">${src === 'gps' && p.accuracy_m ? `คลาดเคลื่อน ±${Math.round(p.accuracy_m)} ม.` : 'ลากหมุดได้ถ้ายังไม่ตรง'}</span></div><button type="button" class="btn sm" id="btn-gps">GPS ใหม่</button>`;
+    $('#btn-gps').onclick = findGps; $('#kmrow').hidden = true;
+  }
+  async function findGps() {
+    const el = $('#loc'); el.className = 'loc'; el.innerHTML = '<div class="st"><b>กำลังหาตำแหน่งจาก GPS…</b></div>';
+    const p = await geolocate({ timeout: 10000 });
+    if (p) return setPos(p, 'gps');
+    el.className = 'loc bad';
+    el.innerHTML = html`<div class="st"><b>ไม่ได้ตำแหน่ง GPS</b><span class="small muted">แตะบนแผนที่ตรงจุดที่อยู่ หรือบอก กม. ด้านล่าง</span></div><button type="button" class="btn sm" id="btn-gps">ลองใหม่</button>`;
+    $('#btn-gps').onclick = findGps;
+    $('#kmrow').hidden = false; $('#route_id').innerHTML = D.routes.map((r) => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  }
+  $('#btn-gps').onclick = findGps; findGps();
+
+  // รูป
+  $('#photo').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const img = new Image(); img.onload = () => { const s = Math.min(1, 1280 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); photoData = c.toDataURL('image/jpeg', .8); $('#preview').src = photoData; $('#preview').hidden = false; }; img.src = URL.createObjectURL(f); };
+
+  // ส่ง
+  $('#send').onclick = async () => {
+    const phone = $('#phone').value.replace(/[^\d+]/g, '');
+    if (phone.length < 9) { toast('กรอกเบอร์โทรให้ครบ ทีมแพทย์ต้องโทรกลับหาคุณ', true); $('#phone').focus(); return; }
+    const symptoms = $$('#chips .chip[aria-pressed="true"]').map((c) => c.textContent);
+    const forOther = $('#for_other').checked;
+    const bib = forOther ? ($('#bib_other').value.trim() || '') : (bibFromQr || $('#bib_manual')?.value.trim() || '');
+    const body = { bib, for_other: forOther, severity: sev, symptoms, note: $('#note').value.trim(), reporter_phone: phone, device_id: EM.deviceId(), photo: photoData,
+      lat: pos?.lat, lng: pos?.lng, accuracy_m: pos?.accuracy_m, loc_source: locSource, km_mark: $('#kmrow').hidden ? null : $('#km').value, route_id: $('#kmrow').hidden ? null : $('#route_id').value };
+    if (!pos && !body.km_mark && !symptoms.length && !body.note) { toast('บอกอาการหรือตำแหน่งอย่างน้อยหนึ่งอย่าง', true); return; }
+    $('#sending').hidden = false;
+    try { const r = await api(`/api/ems/r/${slug}/report`, { body }); location.replace(`/ems/t/${slug}/${r.id}?k=${r.key}`); }
+    catch (e) { $('#sending').hidden = true; toast(e.message, true); }
+  };
+})();
+</script>
+</body>
+</html>

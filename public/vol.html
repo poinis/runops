@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>RunOps · อาสาสมัคร</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root { --bg: #f3f5f8; --panel: #fff; --ink: #15213b; --muted: #5b6778; --line: #d5dbe4; --accent: #1d4ed8; --ok: #15803d; --warn: #b45309; --bad: #dc2626; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; font-size: 16px; background: var(--bg); color: var(--ink); }
+.top { background: #0f172a; color: #fff; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); display: flex; align-items: center; gap: 10px; }
+.top .brand { font-weight: 700; } .top .brand span { color: #93c5fd; } .top .who { margin-left: auto; font-size: 13px; color: #cbd5e1; }
+.top .who a { color: #93c5fd; text-decoration: none; margin-left: 10px; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: grid; gap: 14px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; } h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+label.f { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+label.f > input, label.f > select, label.f > textarea { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 16px; color: var(--ink); background: #fff; min-width: 0; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 420px) { .row { grid-template-columns: 1fr; } }
+.btn { display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 15px; cursor: pointer; color: var(--ink); text-decoration: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+.btn.danger { color: var(--bad); } .btn.sm { padding: 7px 12px; font-size: 14px; } .btn:disabled { opacity: .5; }
+.btn.block { width: 100%; }
+.btn.line { background: #06c755; border-color: #06c755; color: #fff; font-weight: 600; font-size: 17px; padding: 14px 16px; } .btn.line:hover { background: #05b34c; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted, #64748b); font-size: 13px; } .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line, #e2e8f0); }
+.lineid { display: flex; align-items: center; gap: 12px; background: #ecfdf3; border: 1px solid #bbf7d0; border-radius: 12px; padding: 10px 12px; } .lineid img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; } .lineid b { display: block; }
+.muted { color: var(--muted); } .small { font-size: 13px; } .err { color: var(--bad); font-size: 14px; min-height: 1.2em; }
+.tabs { display: flex; gap: 6px; } .tabs .btn.active { background: #dbeafe; border-color: #93c5fd; color: #1e3a8a; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: #f8fafc; border-radius: 10px; padding: 10px; text-align: center; } .stat b { display: block; font-size: 22px; font-weight: 600; } .stat span { font-size: 12px; color: var(--muted); }
+.pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; color: var(--muted); white-space: nowrap; }
+.pill.ok { background: #dcfce7; color: var(--ok); } .pill.warn { background: #fef3c7; color: var(--warn); } .pill.bad { background: #fee2e2; color: var(--bad); } .pill.info { background: #dbeafe; color: #1e3a8a; }
+.item { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.item .head { display: flex; justify-content: space-between; gap: 8px; align-items: start; } .item .head b { font-weight: 500; }
+.item .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.pos { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.pos.full { opacity: .55; } .pos .rank { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: #f1f5f9; cursor: pointer; }
+.pos .rank.r1 { background: #1d4ed8; color: #fff; } .pos .rank.r2 { background: #3b82f6; color: #fff; } .pos .rank.r3 { background: #93c5fd; color: #1e3a8a; }
+.pos small { color: var(--muted); display: block; }
+.consent { display: flex; gap: 10px; align-items: start; font-size: 13px; color: var(--muted); } .consent input { margin-top: 4px; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 50; } .toast.show { opacity: 1; }
+a { color: var(--accent); }
+.avf { display: grid; }
+.avpick { display: flex; gap: 14px; align-items: center; cursor: pointer; padding: 10px; border: 1px dashed var(--line-strong, #c9d2e0); border-radius: 14px; }
+.avpick small { display: block; line-height: 1.5; }
+.avimg { width: 76px; height: 76px; border-radius: 50%; background: #eef2f8; display: grid; place-items: center; font-size: 28px; overflow: hidden; flex: none; }
+.avimg img { width: 100%; height: 100%; object-fit: cover; }
+.pvhead { display: flex; gap: 14px; align-items: center; } .pvhead h1 { margin: 0; }
+.pv { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; margin: 4px 0 6px; font-size: 15px; }
+.pv dt { color: var(--muted, #64748b); } .pv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.qrthumb { width: 96px; height: 96px; object-fit: contain; border: 1px solid #dfe5ee; border-radius: 8px; background: #fff; display: block; }
+.qrrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.meet { background: #fff7e6; border: 1px solid #f5d9a6; border-radius: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.55; }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span> · อาสาสมัคร</div><div class="who" id="who"></div></header>
+<main class="wrap" id="app"><div class="card">กำลังโหลด…</div></main>
+<div class="toast" id="toast"></div>
+<script src="/vol.js?v=14"></script>
+</body>
+</html>

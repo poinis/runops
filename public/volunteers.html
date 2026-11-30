@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · คลังอาสาสมัคร</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+.vtools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.vtools input.vsearch { flex: 1 1 220px; min-width: 0; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 10px; font: inherit; }
+.vtabs { display: flex; gap: 4px; flex-wrap: wrap; } .vtabs button.on { background: #1e4fb8; color: #fff; border-color: #1e4fb8; }
+.wrapx { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+table.staff td { vertical-align: top; }
+.st { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+.st.pending { background: #fff4d6; color: #8a5a00; } .st.approved { background: #dcfce7; color: #166534; } .st.rejected { background: #fde2e2; color: #9b1c1c; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #eef2f8; font-size: 12px; margin: 1px 2px 1px 0; cursor: pointer; }
+.line { color: #06c755; font-weight: 600; font-size: 12px; }
+.acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.hist { background: #f8fafc; } .hist td { font-size: 13px; }
+.hist table { width: 100%; border-collapse: collapse; } .hist th, .hist td.h { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); font-weight: 400; }
+.edit { display: grid; gap: 6px; grid-template-columns: 1fr 1fr auto; align-items: end; margin-top: 8px; } .edit input { padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 13px; }
+.bulk { position: sticky; bottom: 12px; display: flex; gap: 8px; align-items: center; background: #15213b; color: #fff; padding: 10px 14px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.num { font-variant-numeric: tabular-nums; }
+.pboxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.pbox { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.pbox h4 { font-size: 13px; font-weight: 600; margin: 0 0 6px; }
+.pbox dl { display: grid; grid-template-columns: 110px 1fr; gap: 5px 10px; margin: 0; font-size: 13px; }
+.pbox dt { color: var(--muted); } .pbox dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 700px) { .edit { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div>
+  <nav data-topnav="vol"></nav><script src="/topnav.js?v=1"></script></header>
+<main class="page wide">
+  <div class="head"><div><h1>คลังอาสาสมัคร</h1><div class="small muted" id="orgLine"></div></div><div id="modeSw" style="margin-left:auto;display:flex;gap:8px" hidden></div></div>
+  <div class="small muted">อาสาที่สมัครงานไหนก็ได้ของบริษัทจะเข้าคลังนี้ · อนุมัติครั้งเดียว ครั้งต่อไปเลือกตำแหน่งได้เลย (งานที่ตั้งยืนยันอัตโนมัติ) · "ไม่รับ" = สมัครงานของบริษัทไม่ได้ · เพิ่มคนจากคลังเข้างานได้ที่หน้าทีมงานของงาน</div>
+  <div class="vtools">
+    <div class="vtabs" id="tabs"></div>
+    <input class="vsearch" id="q" placeholder="ค้นหาชื่อ เบอร์ แท็ก…">
+    <a class="btn sm" id="csv" href="#">⬇ CSV</a>
+  </div>
+  <div class="wrapx"><table class="staff"><thead><tr><th style="width:28px"><input type="checkbox" id="all"></th><th>ชื่อ</th><th>สถานะ</th><th>แท็ก</th><th class="num">งาน</th><th class="num">มา / ไม่มา</th><th>★</th><th>งานล่าสุด</th><th id="moneyTh" hidden>ค่าตอบแทนรวม</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="10" class="muted">กำลังโหลด…</td></tr></tbody></table></div>
+  <div class="bulk" id="bulk" hidden><b id="bulkN"></b><button class="btn sm primary" id="bApprove" type="button">✓ อนุมัติที่เลือก</button><button class="btn sm" id="bReject" type="button">ไม่รับที่เลือก</button><button class="btn sm" id="bClear" type="button">ยกเลิกเลือก</button></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ORG = Number(new URLSearchParams(location.search).get('org')) || null, OQ = ORG ? '?org=' + ORG : '';
+const ALL = new URLSearchParams(location.search).has('all');   // ทีมอาสา: ดูอาสาทั้งระบบ
+let ALLBASE = '/api/admin/volunteers';
+const api = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); throw new Error('เข้าสู่ระบบก่อน'); } if (!r.ok) throw new Error(j.error || r.status); return j; };
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); };
+const thDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '–';
+const thTime = (s) => s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+const ST = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่รับ' };
+const AST = { pending: 'รออนุมัติ', confirmed: 'ยืนยันแล้ว', checked_in: 'เช็กอินแล้ว', done: 'เสร็จงาน', no_show: 'ไม่มา', cancelled: 'ยกเลิก', cancelled_late: 'ยกเลิกช้า', organizer_cancelled: 'ผู้จัดยกเลิก' };
+let me = null, rows = [], tab = 'pending', query = '', open = null, sel = new Set(), canEdit = false;
+async function load() {
+  me = await api('/api/account/me');
+  canEdit = (me.perms || []).includes('pool.manage');
+  if (me.role === 'super') { if (!ORG) return loadAll(); $('#homeLink').href = '/?org=' + ORG; }
+  if (me.org && me.org.type === 'volunteer') {   // ทีมอาสา: สลับคลังของทีม ↔ อาสาทั้งระบบ
+    $('#modeSw').hidden = false;
+    $('#modeSw').innerHTML = `<a class="btn sm ${ALL ? '' : 'primary'}" href="/volunteers">คลังของทีม</a><a class="btn sm ${ALL ? 'primary' : ''}" href="/volunteers?all=1">🔎 อาสาทั้งระบบ</a>`;
+    if (ALL) { ALLBASE = '/api/org/volunteers/all'; return loadAll(); }
+  }
+  if (me.org) $('#orgLine').textContent = `${me.org.name} · ${me.role_th}`;
+  else { const d = await api('/api/admin/orgs'); const o = d.orgs.find((x) => x.id === ORG); $('#orgLine').innerHTML = `ผู้ดูแลระบบ · กำลังดูในนามบริษัท: <b>${esc(o ? o.name : '#' + ORG)}</b> · <a href="/?org=${ORG}">← งานของบริษัท</a>`; }
+  $('#moneyTh').hidden = !me.can_money;
+  $('#csv').onclick = (e) => { e.preventDefault(); downloadCsv(); };
+  rows = await api('/api/org/volunteers' + OQ);
+  if (!rows.some((r) => r.status === 'pending') && tab === 'pending') tab = 'approved';
+  render();
+}
+function visible() {
+  const qn = query.toLowerCase();
+  return rows.filter((r) => (tab === 'all' || r.status === tab) && (!qn || [r.name, r.phone, r.tags, r.note, r.email].some((v) => String(v || '').toLowerCase().includes(qn))));
+}
+function render() {
+  const n = (s) => rows.filter((r) => r.status === s).length;
+  $('#tabs').innerHTML = [['pending', `รออนุมัติ ${n('pending')}`], ['approved', `อนุมัติแล้ว ${n('approved')}`], ['rejected', `ไม่รับ ${n('rejected')}`], ['all', `ทั้งหมด ${rows.length}`]]
+    .map(([k, t]) => `<button class="btn sm ${tab === k ? 'on' : ''}" data-t="${k}" type="button">${t}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { tab = b.dataset.t; sel.clear(); render(); });
+  const list = visible();
+  $('#rows').innerHTML = list.map((r) => `<tr data-id="${r.id}">
+      <td>${canEdit ? `<input type="checkbox" class="ck" ${sel.has(r.id) ? 'checked' : ''}>` : ''}</td>
+      <td>${r.avatar_url ? `<a href="${esc(r.avatar_url)}" target="_blank" rel="noopener"><img class="avt" src="${esc(r.avatar_url)}" alt="" loading="lazy"></a>` : '<span class="avt none">🙋</span>'} <b>${esc(r.name)}</b> ${r.line_linked ? '<span class="line">LINE</span>' : ''}<br><small class="muted num">${esc(r.phone || '')}${r.shirt_size ? ' · เสื้อ ' + esc(r.shirt_size) : ''}${r.birth_year ? ' · อายุ ' + (new Date().getFullYear() - r.birth_year) : ''}</small></td>
+      <td><span class="st ${r.status}">${ST[r.status]}</span>${r.source === 'apply' ? '<br><small class="muted">สมัครเอง</small>' : ''}</td>
+      <td>${(r.tags || '').split(',').map((t) => t.trim()).filter(Boolean).map((t) => `<span class="tag" data-tag="${esc(t)}">${esc(t)}</span>`).join('') || '<span class="muted small">–</span>'}</td>
+      <td class="num">${r.n_events}</td><td class="num">${r.n_came} / ${r.n_bad ? `<span style="color:#d23b3b">${r.n_bad}</span>` : 0}</td><td>${r.avg_score ? '★ ' + r.avg_score : '–'}</td><td class="small">${thDate(r.last_date)}</td>
+      ${me.can_money ? `<td class="num">${r.paid_total ? r.paid_total.toLocaleString('th-TH') + ' ฿' : '–'}${r.bank_account ? `<br><small class="muted">${esc(r.bank_name || '')} ${esc(r.bank_account)}</small>` : ''}${r.has_bank_qr ? `<br><a class="small" href="/api/users/${r.id}/bank-qr" target="_blank" rel="noopener">📱 QR สแกนจ่าย</a>` : ''}</td>` : ''}
+      <td><div class="acts">${canEdit && r.status !== 'approved' ? '<button class="btn sm primary" data-a="approved" type="button">อนุมัติ</button>' : ''}${canEdit && r.status !== 'rejected' ? '<button class="btn sm" data-a="rejected" type="button">ไม่รับ</button>' : ''}<button class="btn sm" data-a="open" type="button">${open === r.id ? 'ปิด' : 'ประวัติ'}</button></div></td></tr>
+      ${open === r.id ? `<tr class="hist"><td></td><td colspan="9" id="hist">กำลังโหลด…</td></tr>` : ''}`).join('') || `<tr><td colspan="10" class="muted">${rows.length ? 'ไม่มีรายชื่อในหมวดนี้' : 'ยังไม่มีอาสาสมัครในคลัง อาสาจะเข้าคลังเมื่อสมัครงานของบริษัท หรือเมื่อผู้จัดเพิ่ม/นำเข้ารายชื่อในงาน'}</td></tr>`;
+  $('#rows').querySelectorAll('tr[data-id]').forEach((tr) => {
+    const id = +tr.dataset.id;
+    tr.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => {
+      if (b.dataset.a === 'open') { open = open === id ? null : id; render(); if (open) loadHist(id); return; }
+      try { await api(`/api/org/volunteers/${id}${OQ}`, 'PUT', { status: b.dataset.a }); rows.find((x) => x.id === id).status = b.dataset.a; toast(b.dataset.a === 'approved' ? 'อนุมัติแล้ว' : 'บันทึกว่าไม่รับ'); render(); } catch (e) { toast(e.message); }
+    });
+    const ck = tr.querySelector('.ck'); if (ck) ck.onchange = () => { ck.checked ? sel.add(id) : sel.delete(id); bulkUI(); };
+    tr.querySelectorAll('.tag').forEach((t) => t.onclick = () => { $('#q').value = query = t.dataset.tag; render(); });
+  });
+  $('#all').checked = list.length > 0 && list.every((r) => sel.has(r.id)); $('#all').hidden = !canEdit;
+  $('#all').onchange = () => { list.forEach((r) => $('#all').checked ? sel.add(r.id) : sel.delete(r.id)); render(); };
+  bulkUI();
+}
+function bulkUI() { $('#bulk').hidden = !sel.size; $('#bulkN').textContent = `เลือก ${sel.size} คน`; }
+async function bulk(status) { try { const r = await api('/api/org/volunteers/bulk' + OQ, 'POST', { user_ids: [...sel], status }); rows.forEach((x) => { if (sel.has(x.id)) x.status = status; }); sel.clear(); toast(`บันทึก ${r.n} คน`); render(); } catch (e) { toast(e.message); } }
+$('#bApprove').onclick = () => bulk('approved'); $('#bReject').onclick = () => bulk('rejected'); $('#bClear').onclick = () => { sel.clear(); render(); };
+async function loadHist(id) {
+  const r = rows.find((x) => x.id === id);
+  try {
+    const h = await api(`/api/org/volunteers/${id}${OQ}`);
+    $('#hist').innerHTML = `<table><thead><tr><th>งาน</th><th>จุด</th><th>สถานะ</th><th>เข้า–ออก</th><th>★</th>${me.can_money ? '<th>ค่าตอบแทน</th>' : ''}</tr></thead><tbody>${h.map((x) => `<tr><td class="h"><a href="/e/${x.event_id}/team">${esc(x.event_name)}</a> <small class="muted">${thDate(x.date)}</small></td><td class="h">${esc([x.point_code, x.point_name].filter(Boolean).join(' · ') || '–')}</td><td class="h">${AST[x.status] || x.status}</td><td class="h num">${x.checked_at ? thTime(x.checked_at) + (x.checkout_at ? '–' + thTime(x.checkout_at) : '') : '–'}</td><td class="h">${x.score ? '★'.repeat(x.score) : '–'}${x.score_note ? ` <small class="muted">${esc(x.score_note)}</small>` : ''}</td>${me.can_money ? `<td class="h num">${x.pay_amount != null ? x.pay_amount.toLocaleString('th-TH') + ' ฿' + (x.paid_at ? ' ✓' : '') : '–'}</td>` : ''}</tr>`).join('')}</tbody></table>
+      <div class="small muted" style="margin-top:6px">เลขบัตร ****${esc(r.nid_last4 || '')}${r.email ? ' · ' + esc(r.email) : ''}${r.emergency_name ? ` · ฉุกเฉิน: ${esc(r.emergency_name)} ${esc(r.emergency_phone || '')}` : ''}</div>
+      ${canEdit ? `<div class="edit"><label class="f">แท็ก (คั่นด้วย ,) <input id="eTags" value="${esc(r.tags || '')}" placeholder="เช่น ม.ราชภัฏ, ทีมน้ำ, ขับรถได้"></label><label class="f">หมายเหตุภายใน <input id="eNote" value="${esc(r.note || '')}"></label><button class="btn sm primary" id="eSave" type="button">บันทึก</button></div>` : (r.note ? `<div class="small">หมายเหตุ: ${esc(r.note)}</div>` : '')}`;
+    if ($('#eSave')) $('#eSave').onclick = async () => { try { await api(`/api/org/volunteers/${id}${OQ}`, 'PUT', { tags: $('#eTags').value, note: $('#eNote').value }); r.tags = $('#eTags').value; r.note = $('#eNote').value; toast('บันทึกแล้ว'); render(); loadHist(id); } catch (e) { toast(e.message); } };
+  } catch (e) { $('#hist').textContent = e.message; }
+}
+function downloadCsv() {
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['ชื่อ', 'เบอร์', 'อีเมล', 'สถานะ', 'แท็ก', 'จำนวนงาน', 'มา', 'ไม่มา/ยกเลิกช้า', 'คะแนนเฉลี่ย', 'งานล่าสุด', 'เสื้อ', ...(me.can_money ? ['ธนาคาร', 'เลขบัญชี', 'ชื่อบัญชี', 'ค่าตอบแทนรวม'] : [])];
+  const lines = [head.map(cell).join(','), ...visible().map((r) => [r.name, r.phone, r.email, ST[r.status], r.tags, r.n_events, r.n_came, r.n_bad, r.avg_score, r.last_date, r.shirt_size, ...(me.can_money ? [r.bank_name, r.bank_account, r.bank_holder, r.paid_total] : [])].map(cell).join(','))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })); a.download = 'volunteers.csv'; a.click();
+}
+$('#q').oninput = () => { query = $('#q').value.trim(); render(); };
+$('#logout').onclick = async (e) => { e.preventDefault(); await fetch('/api/logout'); location.href = '/login'; };
+// ---------- ผู้ดูแลระบบ: อาสาทั้งระบบ (ทุกบริษัท) ----------
+let ALLROWS = [], ORGS = [], atab = 'all';
+const telLink = (p) => p ? `<a href="tel:${esc(p)}">${esc(p)}</a>` : '–';
+async function loadAll() {
+  $('h1').textContent = 'อาสาสมัครทั้งระบบ';
+  const team = me.role !== 'super';
+  document.querySelector('.page > .small.muted').textContent = 'อาสาทุกคนทุกบริษัท (สมัครเอง หรือเคยลงงานในฝ่ายอาสา) · ใช้ติดต่อชวนร่วมงาน · "เพิ่มเข้าบริษัท" = ใส่เข้าคลังของบริษัทนั้นแบบอนุมัติแล้ว';
+  const [rows, d] = await Promise.all([api(ALLBASE), team ? { orgs: [me.org] } : api('/api/admin/orgs')]); ALLROWS = rows; ORGS = d.orgs;
+  $('#orgLine').textContent = `${team ? me.org.name + ' · ' + me.role_th : 'ผู้ดูแลระบบ'} · ${rows.length} คน · ผูก LINE ${rows.filter((r) => r.line_linked).length} คน`;
+  if (team) document.querySelector('.page > .small.muted').textContent = 'อาสาทุกคนในระบบ ใช้โทรหรือทัก LINE ชวนมาร่วมงาน · กด "+ เพิ่มเข้าคลังทีม" เพื่อเลือกลงงานของทีมได้ (ไม่แสดงบัญชีธนาคารและค่าตอบแทน)';
+  document.querySelector('table.staff thead').innerHTML = '<tr><th>ชื่อ / ติดต่อ</th><th>บริษัท</th><th class="num">งาน</th><th class="num">มา / ไม่มา</th><th>★</th><th>งานล่าสุด</th><th>เข้าระบบล่าสุด</th><th></th></tr>';
+  $('#csv').onclick = (e) => { e.preventDefault(); csvAll(); };
+  $('#q').oninput = () => { query = $('#q').value.trim(); renderAllMode(); };
+  renderAllMode();
+}
+function allVisible() {
+  const qn = query.toLowerCase();
+  return ALLROWS.filter((r) => (atab === 'all' || (atab === 'self' && r.registered) || (atab === 'line' && r.line_linked) || (atab === 'none' && !r.orgs.length))
+    && (!qn || [r.name, r.phone, r.email, r.line_name, r.orgs.map((o) => o.name).join(' ')].some((v) => String(v || '').toLowerCase().includes(qn))));
+}
+function renderAllMode() {
+  const c = (f) => ALLROWS.filter(f).length;
+  $('#tabs').innerHTML = [['all', `ทั้งหมด ${ALLROWS.length}`], ['self', `สมัครเอง ${c((r) => r.registered)}`], ['line', `ผูก LINE ${c((r) => r.line_linked)}`], ['none', `ยังไม่อยู่บริษัทไหน ${c((r) => !r.orgs.length)}`]]
+    .map(([k, t]) => `<button class="btn sm ${atab === k ? 'on' : ''}" data-t="${k}" type="button">${t}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach((b) => b.onclick = () => { atab = b.dataset.t; renderAllMode(); });
+  const list = allVisible();
+  $('#rows').innerHTML = list.map((r) => `<tr data-id="${r.id}">
+      <td>${r.avatar_url ? `<a href="${esc(r.avatar_url)}" target="_blank" rel="noopener"><img class="avt" src="${esc(r.avatar_url)}" alt="" loading="lazy"></a>` : '<span class="avt none">🙋</span>'} <b>${esc(r.name)}</b> ${r.line_linked ? `<span class="line">LINE${r.line_friend === 0 ? ' (ยังไม่เพิ่มเพื่อน)' : ''}</span>` : ''}<br><small class="num">${telLink(r.phone)}${r.email ? ` · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}</small></td>
+      <td>${r.orgs.map((o) => `<span class="st ${o.status}" title="${ST[o.status]}">${esc(o.name)}</span>`).join(' ') || '<span class="muted small">–</span>'}</td>
+      <td class="num">${r.n_events}</td><td class="num">${r.n_came} / ${r.n_bad ? `<span style="color:#d23b3b">${r.n_bad}</span>` : 0}</td><td>${r.avg_score ? '★ ' + r.avg_score : '–'}</td><td class="small">${thDate(r.last_date)}</td>
+      <td class="small muted">${r.last_login ? new Date(r.last_login.replace(' ', 'T') + 'Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : (r.registered ? '–' : 'ผู้จัดนำเข้า')}</td>
+      <td><div class="acts"><select class="addorg" style="padding:5px;border:1px solid var(--line-strong);border-radius:8px;font:inherit;font-size:13px"><option value="">${me.role === 'super' ? '+ เพิ่มเข้าบริษัท…' : '+ เพิ่มเข้าคลังทีม…'}</option>${ORGS.filter((o) => !r.orgs.some((x) => x.id === o.id && x.status === 'approved')).map((o) => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select><button class="btn sm" data-a="open" type="button">${open === r.id ? 'ปิด' : 'รายละเอียด'}</button></div></td></tr>
+      ${open === r.id ? '<tr class="hist"><td colspan="8" id="hist">กำลังโหลด…</td></tr>' : ''}`).join('') || '<tr><td colspan="8" class="muted">ไม่มีรายชื่อ</td></tr>';
+  $('#rows').querySelectorAll('tr[data-id]').forEach((tr) => {
+    const id = +tr.dataset.id;
+    tr.querySelector('[data-a=open]').onclick = () => { open = open === id ? null : id; renderAllMode(); if (open) loadAllHist(id); };
+    tr.querySelector('.addorg').onchange = async (e) => { const oid = +e.target.value; if (!oid) return;
+      try { await api(`${ALLBASE}/${id}/pool`, 'POST', { org_id: oid }); const r = ALLROWS.find((x) => x.id === id), o = ORGS.find((x) => x.id === oid);
+        r.orgs = r.orgs.filter((x) => x.id !== oid).concat([{ id: oid, status: 'approved', name: o.name }]); toast(`เพิ่ม ${r.name} เข้าคลัง ${o.name} แล้ว`); renderAllMode(); } catch (err) { toast(err.message); } };
+  });
+}
+async function loadAllHist(id) {
+  const r = ALLROWS.find((x) => x.id === id);
+  try {
+    const h = await api(ALLBASE + '/' + id);
+    const age = r.birth_year ? new Date().getFullYear() - r.birth_year : null;
+    const dash = '<span class="muted">–</span>', thd = (s) => s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
+    const box = (title, items) => `<div class="pbox"><h4>${title}</h4><dl>${items.map(([k, v]) => `<dt>${k}</dt><dd>${v || dash}</dd>`).join('')}</dl></div>`;
+    $('#hist').innerHTML = `<div class="pboxes">
+      ${box('📞 ติดต่อ', [['เบอร์โทร', telLink(r.phone)], ['อีเมล', r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''], ['LINE', r.line_linked ? esc(r.line_name || 'ผูกแล้ว') + (r.line_friend === 0 ? ' <small class="muted">(ยังไม่เพิ่มเพื่อน OA)</small>' : '') : 'ยังไม่ผูก']])}
+      ${box('👤 ข้อมูลส่วนตัว', [['เลขบัตร', r.nid_last4 ? '•••• ' + esc(r.nid_last4) : ''], ['อายุ', age ? `${age} ปี <small class="muted">(เกิด พ.ศ. ${r.birth_year + 543})</small>` : ''], ['ไซซ์เสื้อ', esc(r.shirt_size || '')]])}
+      ${box('🆘 ฉุกเฉิน · การเงิน', [['ผู้ติดต่อฉุกเฉิน', esc(r.emergency_name || '')], ['เบอร์ฉุกเฉิน', r.emergency_phone ? telLink(r.emergency_phone) : ''], ['บัญชีรับเงิน', r.bank_account ? `${esc(r.bank_name || '')} ${esc(r.bank_account)}${r.bank_holder ? `<br><small class="muted">${esc(r.bank_holder)}</small>` : ''}` : ''], ['ยินยอมข้อมูล', thd(r.consent_at)]])}
+    </div>
+      <table><thead><tr><th>งาน</th><th>บริษัท</th><th>จุด</th><th>สถานะ</th><th>เข้า–ออก</th><th>★</th><th>ค่าตอบแทน</th></tr></thead><tbody>${h.map((x) => `<tr><td class="h"><a href="/e/${x.event_id}/team">${esc(x.event_name)}</a> <small class="muted">${thDate(x.date)}</small></td><td class="h">${esc(x.org_name || '–')}</td><td class="h">${esc([x.point_code, x.point_name].filter(Boolean).join(' · ') || '–')}</td><td class="h">${AST[x.status] || x.status}</td><td class="h num">${x.checked_at ? thTime(x.checked_at) + (x.checkout_at ? '–' + thTime(x.checkout_at) : '') : '–'}</td><td class="h">${x.score ? '★'.repeat(x.score) : '–'}${x.score_note ? ` <small class="muted">${esc(x.score_note)}</small>` : ''}</td><td class="h num">${x.pay_amount != null ? x.pay_amount.toLocaleString('th-TH') + ' ฿' + (x.paid_at ? ' ✓' : '') : '–'}</td></tr>`).join('') || '<tr><td class="h muted" colspan="7">ยังไม่เคยลงงาน</td></tr>'}</tbody></table>`;
+  } catch (e) { $('#hist').textContent = e.message; }
+}
+function csvAll() {
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['ชื่อ', 'เบอร์', 'อีเมล', 'LINE', 'บริษัท', 'จำนวนงาน', 'มา', 'ไม่มา/ยกเลิกช้า', 'คะแนนเฉลี่ย', 'งานล่าสุด', 'ปีเกิด (ค.ศ.)', 'เสื้อ', 'ผู้ติดต่อฉุกเฉิน', 'เบอร์ฉุกเฉิน'];
+  const lines = [head.map(cell).join(','), ...allVisible().map((r) => [r.name, r.phone, r.email, r.line_linked ? (r.line_name || 'ผูกแล้ว') : '', r.orgs.map((o) => `${o.name} (${ST[o.status]})`).join('; '), r.n_events, r.n_came, r.n_bad, r.avg_score, r.last_date, r.birth_year, r.shirt_size, r.emergency_name, r.emergency_phone].map(cell).join(','))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })); a.download = 'volunteers-all.csv'; a.click();
+}
+
+load().catch((e) => toast(e.message));
+</script>
+</body>
+</html>

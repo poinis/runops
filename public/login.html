@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · เข้าสู่ระบบ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+.login { min-height: calc(100% - 46px); display: grid; place-items: center; padding: 24px 16px; }
+.login form { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: grid; gap: 12px; }
+.login h1 { font-size: 18px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div></header>
+<main class="login">
+  <form id="f">
+    <h1>เข้าสู่ระบบผู้จัด</h1>
+    <div class="small muted">สำหรับผู้จัด / ผู้ควบคุม / หัวหน้าทีม — เจ้าหน้าที่ประจำจุดใช้ลิงก์เช็กอินโดยไม่ต้องเข้าสู่ระบบ</div>
+    <label class="f">ชื่อผู้ใช้ <input id="user" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+    <label class="f">รหัสผ่าน <input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+    <div class="small" id="err" style="color:var(--danger);min-height:1.2em"></div>
+  </form>
+</main>
+<script>
+document.getElementById('f').onsubmit = async (e) => {
+  e.preventDefault(); const err = document.getElementById('err'); err.textContent = '';
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: document.getElementById('user').value.trim(), password: document.getElementById('pw').value }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { err.textContent = j.error || 'เข้าสู่ระบบไม่สำเร็จ'; return; }
+  const next = new URLSearchParams(location.search).get('next');
+  location.href = next && next.startsWith('/') ? next : '/';
+};
+</script>
+</body>
+</html>

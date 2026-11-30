@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · พิมพ์ผัง A3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  /* ผังจุดประจำการ A3 แนวนอน: หน้า 1 แผนที่+สรุป, หน้าถัดไปตารางรายจุดแยกทีม */
+  @page { size: A3 landscape; margin: 10mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #e6e9ee; font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; color: #15213b; font-size: 12.5pt; }
+  .bar { position: sticky; top: 0; z-index: 5; background: #15213b; color: #fff; padding: 10px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .bar b { font-size: 16px; }
+  .bar .sp { flex: 1; }
+  .bar button, .bar a { font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 6px; border: 1px solid #fff; background: #fff; color: #15213b; cursor: pointer; text-decoration: none; }
+  .bar button.primary { background: #1e4fb8; color: #fff; border-color: #1e4fb8; }
+  .bar label { font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+  .sheet { width: 420mm; min-height: 297mm; margin: 14px auto; background: #fff; padding: 10mm; box-shadow: 0 2px 12px rgba(0,0,0,.18); page-break-after: always; display: flex; flex-direction: column; }
+  .sheet:last-child { page-break-after: auto; }
+  .head { display: flex; align-items: baseline; gap: 16px; border-bottom: 2.5px solid #15213b; padding-bottom: 6px; margin-bottom: 8px; }
+  .head h1 { margin: 0; font-size: 24pt; line-height: 1.15; }
+  .head .meta { font-size: 12pt; color: #4a5568; }
+  .head .pg { margin-left: auto; font-size: 11pt; color: #6b7280; white-space: nowrap; }
+  .sum { display: flex; gap: 10px; margin-bottom: 8px; }
+  .sum div { border: 1.5px solid #15213b; border-radius: 6px; padding: 5px 12px; min-width: 110px; }
+  .sum b { display: block; font-size: 20pt; line-height: 1.1; }
+  .sum span { font-size: 10pt; color: #4a5568; }
+  #map { width: 100%; height: 205mm; border: 1.5px solid #15213b; position: relative; }
+  .legend { display: flex; gap: 14px 22px; flex-wrap: wrap; margin-top: 7px; font-size: 10.5pt; align-items: center; }
+  .legend .k { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .sw { width: 22px; height: 5px; border-radius: 3px; display: inline-block; }
+  .legend .ico { width: 18px; height: 18px; border-radius: 50%; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+  /* หมุดจุดบนแผนที่ (DOM marker เหมือนหน้านำเสนอ แต่ใหญ่พอพิมพ์) */
+  .pm { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .pm .ico { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .pm .lbl { background: #fff; border: 1.5px solid #15213b; border-radius: 4px; padding: 0 5px; font-size: 10.5px; font-weight: 700; white-space: nowrap; line-height: 1.5; }
+  /* ตาราง */
+  h2 { font-size: 15pt; margin: 6px 0 4px; display: flex; align-items: center; gap: 10px; }
+  h2 small { font-weight: 400; color: #4a5568; font-size: 10.5pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin-bottom: 10px; }
+  th, td { border: 1px solid #9aa3b2; padding: 4px 7px; vertical-align: top; text-align: left; }
+  th { background: #edf0f4; font-weight: 600; font-size: 10pt; }
+  td.c, th.c { text-align: center; }
+  td.num { font-variant-numeric: tabular-nums; }
+  td .n { display: inline-block; margin-right: 8px; }
+  td .n small { color: #4a5568; }
+  tr.lack td.c.need { color: #d23b3b; font-weight: 700; }
+  .sign { margin-top: auto; display: flex; gap: 40px; padding-top: 18px; font-size: 10.5pt; }
+  .sign div { flex: 1; border-top: 1px solid #15213b; padding-top: 4px; text-align: center; color: #4a5568; }
+  .foot { font-size: 9.5pt; color: #6b7280; margin-top: 6px; display: flex; justify-content: space-between; }
+  .maplibregl-ctrl-attrib { font-size: 8px; }
+  @media screen and (max-width: 1750px) { .sheet { zoom: .72; } }   /* ดูตัวอย่างบนจอเล็กให้เห็นทั้งหน้า */
+  @media print {
+    html, body { background: #fff; }
+    .bar { display: none; }
+    .sheet { margin: 0; box-shadow: none; padding: 0; width: auto; min-height: 0; height: 277mm; }
+    .maplibregl-ctrl-top-right, .maplibregl-ctrl-bottom-right { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>🖨 พิมพ์ผัง A3</b><span id="hint">กำลังโหลดแผนที่…</span>
+  <label><input type="checkbox" id="optPhone" checked> แสดงเบอร์โทร</label>
+  <label><input type="checkbox" id="optSign" checked> ช่องลงชื่อรับทราบ</label>
+  <span class="sp"></span>
+  <a id="back" href="#">← กลับ</a>
+  <button class="primary" id="printBtn" type="button" disabled>พิมพ์ / บันทึก PDF</button>
+</div>
+
+<section class="sheet" id="p1">
+  <div class="head"><h1 id="title">…</h1><div class="meta" id="meta"></div><div class="pg">ผังจุดประจำการ · หน้า 1</div></div>
+  <div class="sum" id="sum"></div>
+  <div id="map"></div>
+  <div class="legend" id="legend"></div>
+  <div class="foot"><span>พิมพ์จาก RunOps · ops.example.com</span><span id="stamp"></span></div>
+</section>
+<div id="pages"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="/routefx.js?v=2"></script>
+<script src="/teams.js?v=4"></script>
+<script src="/print.js?v=4"></script>
+</body>
+</html>

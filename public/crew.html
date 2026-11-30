@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ลงทะเบียนจุดน้ำ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root { --bg: #eef3f8; --card: #fff; --ink: #0f172a; --muted: #64748b; --line: #dbe3ee; --brand: #0b6bcb; --brand-d: #084f96; --ok: #15803d; --ok-bg: #e8f6ec; --warn: #b45309; --warn-bg: #fff6e5; --bad: #c62828; --line-green: #06c755; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'IBM Plex Sans Thai', system-ui, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
+header { background: linear-gradient(135deg, #0b6bcb, #0aa0c8); color: #fff; padding: 18px 16px 22px; }
+header small { opacity: .85; display: block; font-size: 13px; }
+header h1 { margin: 2px 0 0; font-size: 22px; line-height: 1.25; }
+main { max-width: 520px; margin: -10px auto 0; padding: 0 12px 24px; display: grid; gap: 12px; }
+.card { background: var(--card); border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgba(15,23,42,.06); display: grid; gap: 12px; }
+.card h2 { margin: 0; font-size: 17px; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: 12px 14px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; width: 100%; }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; } .btn.big { padding: 16px; font-size: 18px; }
+.btn.line { background: var(--line-green); border-color: var(--line-green); color: #fff; } .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.sm { width: auto; padding: 7px 12px; font-size: 14px; } .btn:disabled { opacity: .5; }
+label.f { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+input, select { font: inherit; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pts { display: grid; gap: 8px; max-height: 360px; overflow: auto; }
+.pt { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; border: 2px solid var(--line); border-radius: 12px; padding: 10px; cursor: pointer; background: #fff; text-align: left; font: inherit; color: inherit; }
+.pt .c { font-weight: 700; font-size: 18px; color: var(--brand); text-align: center; } .pt .n { font-size: 14px; } .pt .q { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.infoh { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .infoh h2 { margin: 0; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 15px; } .kv span { color: var(--muted); } .kv b { font-weight: 500; word-break: break-word; }
+.warnt { color: #b45309; font-weight: 600; }
+.ctype { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ctype button { border: 2px solid var(--line); border-radius: 12px; padding: 14px 10px; background: #fff; font: inherit; color: inherit; text-align: left; cursor: pointer; display: grid; gap: 4px; }
+.ctype button b { font-size: 17px; } .ctype button span { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.ctype button.wide { grid-column: 1 / -1; } .ctype button.wide.on { border-color: #dc2626; background: #fef2f2; }
+.tbadge.medic { background: #fee2e2; color: #991b1b; }
+.ctype button.on { border-color: var(--brand); background: #eaf3fd; } .ctype button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tbadge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #ede9fe; color: #5b21b6; vertical-align: middle; } .tbadge.staff { background: #e0f2fe; color: #075985; }
+.pt.on { border-color: var(--brand); background: #eaf3fd; } .pt.full { opacity: .45; cursor: not-allowed; }
+.av { display: flex; gap: 12px; align-items: center; } .av .img { width: 72px; height: 72px; border-radius: 50%; background: #e2e8f0; overflow: hidden; display: grid; place-items: center; font-size: 26px; flex: none; }
+.av img { width: 100%; height: 100%; object-fit: cover; }
+.qrthumb { width: 80px; height: 80px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.mypt { text-align: center; display: grid; gap: 4px; } .mypt .code { font-size: 44px; font-weight: 700; color: var(--brand); line-height: 1.1; }
+.st { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.st.ok { background: var(--ok-bg); color: var(--ok); } .st.wait { background: var(--warn-bg); color: var(--warn); } .st.done { background: #eef2f7; color: var(--muted); }
+.ppl { display: grid; gap: 8px; } .pp { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.pp img, .pp .ph { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #e2e8f0; display: grid; place-items: center; }
+.err { color: var(--bad); font-size: 14px; min-height: 1em; }
+.note { background: var(--warn-bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; white-space: pre-line; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+.toast.show { opacity: 1; }
+.here { text-align: center; display: grid; gap: 6px; } .here .code { font-size: 44px; font-weight: 700; color: var(--ok); line-height: 1.1; }
+.dist { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #eef2f7; font-size: 13px; font-weight: 600; } .dist.far { background: var(--warn-bg); color: var(--warn); }
+.near { display: grid; gap: 8px; } .np { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; border: 2px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.np b { font-size: 17px; } .np small { display: block; color: var(--muted); font-size: 12.5px; } .np.on { border-color: var(--brand); background: #eaf3fd; } .np.cur { opacity: .5; }
+.np:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.hist { display: grid; gap: 4px; font-size: 13px; color: var(--muted); } .hist div { display: flex; justify-content: space-between; gap: 8px; }
+.gbtn { display: grid; gap: 8px; } .gbtn button { border: 2px solid var(--line); border-radius: 12px; padding: 12px; background: #fff; font: inherit; color: inherit; text-align: left; cursor: pointer; display: grid; gap: 2px; }
+.gbtn button b { font-size: 16px; } .gbtn button span { font-size: 12.5px; color: var(--muted); } .gbtn button.on { border-color: var(--brand); background: #eaf3fd; }
+.sr { display: grid; gap: 8px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><small id="evDate"></small><h1 id="evName">ลงทะเบียนจุดน้ำ</h1></header>
+<main id="app"><div class="card"><div class="muted">กำลังโหลด…</div></div></main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); };
+const ID = Number(location.pathname.split('/')[2]);
+const api = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'ผิดพลาด ' + r.status); return j; };
+const BANKS = ['พร้อมเพย์', 'กสิกรไทย', 'ไทยพาณิชย์', 'กรุงเทพ', 'กรุงไทย', 'กรุงศรี', 'ทหารไทยธนชาต', 'ออมสิน', 'ธ.ก.ส.', 'ยูโอบี', 'ซีไอเอ็มบี', 'อื่นๆ'];
+const thDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+let S = null, editing = false, pick = null, ctype = null, cgroup = null, avData = null, qrData = null, ckView = false, gps = null, ckPick = null;
+let device = ''; try { device = localStorage.getItem('runops-device') || ''; if (!device) { device = crypto.randomUUID(); localStorage.setItem('runops-device', device); } } catch {}
+const fmtD = (m) => m == null ? '' : m < 1000 ? `${m} ม.` : `${(m / 1000).toFixed(1)} กม.`;
+const thT = (iso) => iso ? new Date(iso.replace(' ', 'T') + 'Z').toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
+const distM = (a, b) => { const R = 6371000, r = Math.PI / 180, dLat = (b[1] - a[1]) * r, dLng = (b[0] - a[0]) * r; const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLng / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(x))); };
+const TYPE = { staff: 'Staff', kys: 'กยส.', medic: '🚑 ทีมแพทย์' };
+const uniLabel = (t) => t === 'medic' ? 'หน่วยงาน / โรงพยาบาล' : 'มหาวิทยาลัย';
+const maskAcc = (x) => String(x).replace(/\d(?=[\d-]{4})/g, '•');
+const tBadge = (t) => t ? `<span class="tbadge ${t}">${TYPE[t]}</span>` : '';
+async function shrink(file, max, square) {
+  const bmp = await createImageBitmap(file); let sx = 0, sy = 0, sw = bmp.width, sh = bmp.height;
+  if (square) { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; }
+  const k = Math.min(1, max / Math.max(sw, sh)); const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(bmp, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', square ? .82 : .92);
+}
+const ckUrl = () => `/c/${ID}?a=${S.assignment.id}`;
+async function load() {
+  S = await api('/api/crew/' + ID);
+  document.title = 'ลงทะเบียน · ' + S.event.name; $('#evName').textContent = S.event.name; $('#evDate').textContent = thDate(S.event.date);
+  const h = location.hash.replace('#', '');
+  if (S.free && S.assignment && (h === 'ck' || h === 'inc')) { history.replaceState(null, '', location.pathname);
+    if (h === 'inc') { if (!S.assignment.can_incident) toast('แจ้งเหตุได้เฉพาะหัวหน้าจุด — บอกหัวหน้าจุดของคุณ'); else if (S.assignment.here) { location.href = ckUrl() + '&inc=1'; return; } else toast('เช็กอินที่จุดก่อน แล้วค่อยแจ้งเหตุ'); }
+    else if (!S.assignment.checked_in) ckView = true; }
+  else if (S.assignment && (h === 'ck' || h === 'inc')) { history.replaceState(null, '', location.pathname); location.href = ckUrl() + (h === 'inc' ? '&inc=1' : ''); return; }
+  // เปิดในแอป LINE แต่ยังไม่มี session → เข้าระบบด้วย LINE ให้เลย (ครั้งเดียวต่อรอบ)
+  if (!S.me && S.line.enabled && /\bLine\//i.test(navigator.userAgent) && !new URLSearchParams(location.search).get('line')) {
+    let tried = false; try { tried = sessionStorage.getItem('crewLine' + ID) === '1'; sessionStorage.setItem('crewLine' + ID, '1'); } catch {}
+    if (!tried) { location.href = `/api/crew/${ID}/line/start`; return; }
+  }
+  render();
+}
+function render() {
+  const app = $('#app');
+  if (!S.me) return renderStart(app);
+  if (!S.assignment || editing) return renderForm(app);
+  if (S.free) renderMineFree(app); else renderMine(app);
+  if (location.hash === '#lead') { const d = app.querySelector('details'); if (d) d.open = true; (app.querySelector('details, .ppl') || app).scrollIntoView({ behavior: 'smooth' }); }
+}
+function renderStart(app) {
+  const lf = new URLSearchParams(location.search).get('line');
+  app.innerHTML = `<div class="card"><h2>${S.has_medic ? 'ลงทะเบียนอาสา / ทีมแพทย์' : 'ลงทะเบียนอาสาจุดน้ำ'}</h2>
+      <div class="muted small">กดปุ่มด้านล่าง เข้าด้วย LINE แล้วกรอกข้อมูลสั้น ๆ ใช้เวลาไม่ถึง 2 นาที${S.free ? ' · เลือกจุดตอนเช็กอินที่หน้างาน' : ' และเลือกจุดน้ำ'}</div>
+      ${lf === 'error' || lf === 'cancel' ? '<div class="err">เข้าด้วย LINE ไม่สำเร็จ ลองใหม่อีกครั้ง</div>' : ''}
+      ${S.line.enabled ? `<a class="btn line big" href="/api/crew/${ID}/line/start">ลงทะเบียนด้วย LINE</a>` : ''}
+      ${S.open ? '' : '<div class="err">ปิดลงทะเบียนแล้ว ติดต่อโต๊ะลงทะเบียน</div>'}
+      ${S.phone_login ? '<button class="btn" id="noLine" type="button">ไม่มี LINE — ลงทะเบียนด้วยเบอร์โทร</button>' : ''}
+      <div id="phoneBox" hidden style="display:grid;gap:10px"><label class="f">ชื่อ-นามสกุล<input id="pName" autocomplete="name"></label><label class="f">เบอร์โทร<input id="pPhone" inputmode="tel" autocomplete="tel"></label>
+        <button class="btn primary" id="pGo" type="button">ถัดไป</button><div class="err" id="pErr"></div></div></div>
+    ${S.note ? `<div class="note">${esc(S.note)}</div>` : ''}`;
+  if ($('#noLine')) $('#noLine').onclick = () => { $('#phoneBox').hidden = false; $('#pName').focus(); };
+  $('#pGo').onclick = async () => { $('#pErr').textContent = ''; try { await api(`/api/crew/${ID}/phone`, 'POST', { name: $('#pName').value, phone: $('#pPhone').value }); await load(); } catch (e) { $('#pErr').textContent = e.message; } };
+}
+function renderForm(app) {
+  const m = S.me, a = S.assignment; pick = pick ?? (a ? a.point_id : null); ctype = ctype ?? (a ? a.crew_type : null); cgroup = cgroup ?? (a ? a.crew_group : null);
+  const uniOther = m.university && !S.universities.includes(m.university);
+  app.innerHTML = `<div class="card"><h2>${a ? (S.free ? 'แก้ไขข้อมูล' : 'แก้ไขข้อมูล / ย้ายจุด') : 'ข้อมูลของคุณ'}</h2>
+      <label class="av" for="avIn"><span class="img" id="avImg">${m.avatar_url ? `<img src="${esc(m.avatar_url)}" alt="">` : '📷'}</span><span><b>รูปหน้า</b><br><span class="small muted">หน้าชัด ให้หัวหน้าจุดจำได้ · <u>แตะเพื่อถ่าย/เปลี่ยน</u></span></span></label>
+      <input id="avIn" type="file" accept="image/*" capture="user" hidden>
+      <label class="f">ชื่อ-นามสกุล (ตามบัญชีธนาคาร)<input id="fName" value="${esc(m.name || '')}" autocomplete="name"></label>
+      <label class="f">เบอร์โทร<input id="fPhone" value="${esc(m.phone || '')}" inputmode="tel" autocomplete="tel"></label>
+      <label class="f" id="fUniL"><span id="fUniT">มหาวิทยาลัย / สถาบัน</span><select id="fUni"><option value="">— เลือก —</option>${S.universities.map((u) => `<option ${u === m.university ? 'selected' : ''}>${esc(u)}</option>`).join('')}<option value="__other" ${uniOther ? 'selected' : ''}>อื่นๆ (พิมพ์เอง)</option></select></label>
+      <input id="fUniO" placeholder="ชื่อมหาวิทยาลัย / สถาบัน" value="${uniOther || ctype === 'medic' ? esc(m.university || '') : ''}" ${uniOther ? '' : 'hidden'}>
+    </div>
+    <div class="card"><h2>ประเภท</h2>
+      <div class="ctype" id="ctype" role="radiogroup" aria-label="ประเภท">
+        <button type="button" role="radio" data-t="staff" class="${ctype === 'staff' ? 'on' : ''}" aria-checked="${ctype === 'staff'}"><b>${esc(S.staff_label || 'Staff ปกติ')}</b><span>ทำงานประจำจุด / พื้นที่จัดงาน</span></button>
+        ${S.kys ? `<button type="button" role="radio" data-t="kys" class="${ctype === 'kys' ? 'on' : ''}" aria-checked="${ctype === 'kys'}"><b>กยส.</b><span>นับชั่วโมงจิตอาสา รับใบรับรองจากบริษัท</span></button>` : ''}
+        ${S.has_route ? `<button type="button" role="radio" data-t="route" class="${ctype === 'route' ? 'on' : ''}" aria-checked="${ctype === 'route'}"><b>🚩 ทีมเส้นทาง</b><span>ประจำจุดในเส้นทาง / จุดจอดรถ</span></button>` : ''}
+        ${S.has_medic ? `<button type="button" role="radio" data-t="medic" class="${(1 + (S.kys ? 1 : 0) + (S.has_route ? 1 : 0)) % 2 === 0 ? 'wide ' : ''}${ctype === 'medic' ? 'on' : ''}" aria-checked="${ctype === 'medic'}"><b>🚑 ทีมแพทย์ / พยาบาล</b><span>ประจำจุดพยาบาล · เช็กอินที่จุดพยาบาล</span></button>` : ''}</div>
+    </div>
+    <div class="card"><h2>บัญชีรับค่าตอบแทน</h2>
+      <div class="row2"><label class="f">ธนาคาร<select id="fBank"><option value="">—</option>${BANKS.map((b) => `<option ${b === m.bank_name ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
+        <label class="f">เลขบัญชี / พร้อมเพย์<input id="fAcc" inputmode="numeric" value="${esc(m.bank_account || '')}"></label></div>
+      <label class="f">ชื่อบัญชี (ถ้าไม่ใช่ชื่อตัวเอง)<input id="fHolder" value="${esc(m.bank_holder || '')}"></label>
+      <div class="av"><span id="qrPrev">${m.bank_qr_url ? `<img class="qrthumb" src="${esc(m.bank_qr_url)}" alt="">` : '<span class="small muted">ยังไม่ได้แนบ QR</span>'}</span>
+        <label class="btn sm" for="qrIn">📎 แนบรูป QR รับเงิน</label><input id="qrIn" type="file" accept="image/*" hidden></div>
+      <div class="small muted">แคปหน้าจอ QR รับเงินจากแอปธนาคาร ผู้จัดสแกนโอนได้เลย</div>
+    </div>
+    ${S.groups.length ? `<div class="card"><h2>ประเภทอาสาสมัคร</h2><div class="gbtn" id="grp" role="radiogroup" aria-label="ประเภทอาสาสมัคร">${S.groups.map((g) => `<button type="button" role="radio" data-g="${esc(g.name)}" class="${cgroup === g.name ? 'on' : ''}" aria-checked="${cgroup === g.name}"><b>${esc(g.name)}</b>${g.desc ? `<span>${esc(g.desc)}</span>` : ''}</button>`).join('')}</div></div>` : ''}
+    <div class="card" ${S.free ? 'hidden' : ''}><h2>เลือกจุดน้ำ</h2><div class="small muted">ตัวเลขขวา = ลงแล้ว / ต้องการ · จุดที่เต็มเลือกไม่ได้</div>
+      ${a ? `<div class="small ${a.moves_left ? 'muted' : 'warnt'}">${a.moves_left ? `ย้ายจุดเองได้อีก ${a.moves_left} ครั้ง` : 'ย้ายจุดเองครบ 3 ครั้งแล้ว — ให้หัวหน้าจุดหรือโต๊ะลงทะเบียนย้ายให้'}</div>` : ''}
+      <div class="pts" id="pts">${S.free ? '' : S.points.map((p) => { const full = (p.taken >= p.need_count || (a && !a.moves_left)) && p.id !== (a && a.point_id);
+        return `<button type="button" class="pt ${p.id === pick ? 'on' : ''} ${full ? 'full' : ''}" data-id="${p.id}" ${full ? 'disabled' : ''}><span class="c">${esc(p.code || '')}</span><span class="n"><b>${esc(p.name)}</b>${p.shift_start ? `<br><span class="small muted">${esc(p.shift_start)}–${esc(p.shift_end || '')} น.</span>` : ''}</span><span class="q">${p.taken}/${p.need_count}</span></button>`; }).join('') || '<div class="muted">ยังไม่มีจุดเปิดรับ</div>'}</div>
+    </div>
+    <div class="card">${m.consent ? '' : '<label class="small" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="fConsent" style="width:auto;margin-top:4px"> ยินยอมให้เก็บชื่อ เบอร์ มหาวิทยาลัย รูป และบัญชีรับเงิน เพื่อจัดการงานและโอนค่าตอบแทน และให้ทีมงาน 3210 ติดต่อชวนงานครั้งถัดไป (ไม่เปิดเผยบัญชีธนาคาร)</label>'}
+      <button class="btn primary big" id="fGo" type="button">${a ? 'บันทึก' : 'ยืนยันลงทะเบียน'}</button>${a ? '<button class="btn" id="fCancel" type="button">ยกเลิก</button>' : ''}<div class="err" id="fErr"></div></div>`;
+  $('#fUni').onchange = () => { $('#fUniO').hidden = $('#fUni').value !== '__other'; if (!$('#fUniO').hidden) $('#fUniO').focus(); };
+  $('#avIn').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { avData = await shrink(f, 640, true); $('#avImg').innerHTML = `<img src="${avData}" alt="">`; } catch { toast('อ่านรูปไม่ได้'); } };
+  $('#qrIn').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { qrData = await shrink(f, 1200, false); $('#qrPrev').innerHTML = `<img class="qrthumb" src="${qrData}" alt="">`; } catch { toast('อ่านรูปไม่ได้'); } };
+  // ทีมแพทย์: ช่องมหาวิทยาลัยเปลี่ยนเป็น หน่วยงาน/โรงพยาบาล (พิมพ์เอง)
+  const applyType = () => { const med = ctype === 'medic'; $('#fUniL').hidden = !S.ask_unit; if ($('#fUniL').hidden) { $('#fUniO').hidden = true; return; } $('#fUniT').textContent = med ? 'หน่วยงาน / โรงพยาบาล' : 'มหาวิทยาลัย / สถาบัน'; $('#fUni').hidden = med;
+    $('#fUniO').placeholder = med ? 'เช่น รพ.สมิติเวช ชลบุรี / มูลนิธิ... / อาสากู้ชีพ' : 'ชื่อมหาวิทยาลัย / สถาบัน'; $('#fUniO').hidden = med ? false : $('#fUni').value !== '__other'; };
+  applyType();
+  $('#ctype').querySelectorAll('button').forEach((b) => b.onclick = () => { ctype = b.dataset.t; $('#ctype').querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); applyType(); });
+  if ($('#grp')) $('#grp').querySelectorAll('button').forEach((b) => b.onclick = () => { cgroup = b.dataset.g; $('#grp').querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); });
+  $('#pts').querySelectorAll('.pt:not(.full)').forEach((b) => b.onclick = () => { pick = +b.dataset.id; $('#pts').querySelectorAll('.pt').forEach((x) => x.classList.toggle('on', +x.dataset.id === pick)); });
+  if ($('#fCancel')) $('#fCancel').onclick = () => { editing = false; render(); };
+  $('#fGo').onclick = async () => {
+    $('#fErr').textContent = ''; const uni = ctype === 'medic' || $('#fUni').value === '__other' ? $('#fUniO').value.trim() : $('#fUni').value;
+    if (!ctype && !S.kys && !S.has_medic && !S.has_route) ctype = 'staff';
+    if (!ctype) return $('#fErr').textContent = 'เลือกประเภท: ' + (S.staff_label || 'Staff ปกติ') + (S.kys ? ' / กยส.' : '') + (S.has_route ? ' / ทีมเส้นทาง' : '') + (S.has_medic ? ' / ทีมแพทย์' : '');
+    if (S.groups.length && !cgroup) return $('#fErr').textContent = 'เลือกประเภทอาสาสมัคร';
+    if (!pick && !S.free) return $('#fErr').textContent = 'เลือกจุดน้ำก่อน';
+    $('#fGo').disabled = true;
+    try { S = await api(`/api/crew/${ID}/join`, 'POST', { name: $('#fName').value, phone: $('#fPhone').value, university: uni, bank_name: $('#fBank').value, bank_account: $('#fAcc').value, bank_holder: $('#fHolder').value,
+      avatar: avData || undefined, bank_qr: qrData || undefined, point_id: S.free ? undefined : pick, crew_type: ctype, crew_group: cgroup || undefined, consent: $('#fConsent') ? $('#fConsent').checked : true });
+      editing = false; avData = qrData = null; toast('ลงทะเบียนเรียบร้อย'); window.scrollTo(0, 0); render(); } catch (e) { $('#fErr').textContent = e.message; }
+    if ($('#fGo')) $('#fGo').disabled = false;
+  };
+}
+function stLabel(x) { return x.checkout_at || x.checked_out ? '<span class="st done">เลิกงานแล้ว</span>' : (x.checked_at || x.checked_in) ? '<span class="st ok">เช็กอินแล้ว</span>' : '<span class="st wait">ยังไม่เช็กอิน</span>'; }
+function renderMine(app) {
+  const a = S.assignment, m = S.me;
+  app.innerHTML = `<div class="card mypt"><div class="small muted">จุดของคุณ</div><div class="code">${esc(a.point_code || '-')}</div><div><b>${esc(a.point_name || '')}</b></div>
+      <div>${stLabel(a)} ${tBadge(a.crew_type)} ${a.role === 'lead' ? '<span class="st ok">หัวหน้าจุด</span>' : ''}</div>
+      ${a.lat != null ? `<a class="small" href="https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}&travelmode=walking" target="_blank" rel="noopener">นำทางไปจุดนี้ ↗</a>` : ''}</div>
+    ${a.paid_at ? `<div class="card" style="text-align:center;color:#15803d"><b>💰 ${a.pay_method === 'cash' ? 'รับเงินสดแล้ว' : 'โอนค่าตอบแทนแล้ว'}${a.pay_amount != null ? ' ' + Number(a.pay_amount).toLocaleString('th-TH') + ' บาท' : ''}</b></div>` : ''}
+    <div class="card">${a.checked_out ? '<div class="muted" style="text-align:center">ขอบคุณที่มาช่วยงานครับ 🙏</div>'
+      : `<a class="btn ${a.checked_in ? 'ok' : 'primary'} big" href="${ckUrl()}">${a.checked_in ? '🏁 เช็กเอาต์ (เลิกงาน)' : '📍 เช็กอิน (ถ่ายรูปที่จุด)'}</a>`}
+</div>
+    <div class="card"><div class="infoh"><h2>ข้อมูลของฉัน</h2>${a.checked_in ? '' : '<button class="btn sm" id="edit" type="button">✏️ Edit</button>'}</div>
+      <div class="kv"><span>ชื่อ</span><b>${esc(m.name || '-')}</b><span>เบอร์</span><b>${esc(m.phone || '-')}</b><span>${uniLabel(a.crew_type)}</span><b>${esc(m.university || '-')}</b>
+        <span>ประเภท</span><b>${a.crew_type ? TYPE[a.crew_type] : '<span class="warnt">ยังไม่เลือก — กด Edit</span>'}</b>
+        <span>บัญชีรับเงิน</span><b>${m.bank_account ? `${esc(m.bank_name || '')} ${esc(maskAcc(m.bank_account))}` : '<span class="warnt">ยังไม่กรอก</span>'}${m.bank_qr_url ? ' · มี QR' : ''}</b></div>
+      ${a.checked_in ? '<div class="small muted">เช็กอินแล้ว แก้ข้อมูล/ย้ายจุดให้หัวหน้าจุดหรือโต๊ะลงทะเบียนช่วย</div>' : `<div class="small muted">ย้ายจุดเองได้อีก ${a.moves_left ?? 3} ครั้ง</div>`}</div>
+    ${S.note ? `<div class="note">${esc(S.note)}</div>` : ''}
+    ${a.role === 'lead' ? `<div class="card"><h2>คนในจุด ${esc(a.point_code || '')} (${S.team.length})</h2><div class="ppl">${S.team.map((x) => `<div class="pp">${x.avatar_url ? `<img src="${esc(x.avatar_url)}" alt="">` : '<span class="ph">🙋</span>'}
+        <div><b>${esc(x.name)}</b> ${tBadge(x.crew_type)}${x.role === 'lead' ? ' <span class="small muted">(หัวหน้า)</span>' : ''}<br><span class="small"><a href="tel:${esc(x.phone || '')}">${esc(x.phone || '')}</a> · ${esc(x.unit || '')}</span><br>${stLabel(x)}</div>
+        <div>${x.checkout_at ? `<button class="btn sm" data-a="undo" data-id="${x.id}" type="button">ยกเลิกเอาต์</button>` : x.checked_at ? `<button class="btn sm" data-a="checkout" data-id="${x.id}" type="button">เช็กเอาต์แทน</button>` : `<button class="btn sm" data-a="checkin" data-id="${x.id}" type="button">เช็กอินแทน</button>`}</div></div>`).join('')}</div></div>`
+      : (S.has_lead_code ? `<div class="card"><details><summary class="small muted">หัวหน้าจุด? ใส่รหัสหัวหน้า</summary><div style="display:grid;gap:8px;margin-top:8px"><input id="lCode" inputmode="numeric" placeholder="รหัสหัวหน้าจุด"><button class="btn" id="lGo" type="button">ยืนยันเป็นหัวหน้าจุด</button><div class="err" id="lErr"></div></div></details></div>` : '')}
+    <div class="small muted" style="text-align:center">${esc(m.name)} · ${esc(m.university || '')}</div>`;
+  if ($('#edit')) $('#edit').onclick = () => { editing = true; render(); };
+  if ($('#lGo')) $('#lGo').onclick = async () => { $('#lErr').textContent = ''; try { S = await api(`/api/crew/${ID}/lead`, 'POST', { code: $('#lCode').value }); toast('เป็นหัวหน้าจุดแล้ว'); render(); } catch (e) { $('#lErr').textContent = e.message; } };
+  app.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => { b.disabled = true; try { S = await api(`/api/crew/${ID}/lead/${b.dataset.id}/${b.dataset.a}`, 'POST', {}); render(); } catch (e) { toast(e.message); b.disabled = false; } });
+}
+// ================= โหมดไม่เลือกจุด: เช็กอินด้วย GPS เลือกจุดใกล้ตัว =================
+function renderMineFree(app) {
+  if (ckView) return renderCheckin(app);
+  const a = S.assignment, m = S.me, h = a.here, w = S.window || { open: true };
+  const lead = a.role === 'lead';
+  app.innerHTML = `${h ? `<div class="card here"><div class="small muted">ตอนนี้อยู่ที่</div><div class="code">${esc(h.code || '')}</div><div><b>${esc(h.name || '')}</b></div>
+        <div><span class="st ok">เช็กอิน ${thT(h.at)} น.</span> ${h.distance_m != null ? `<span class="dist ${h.distance_m > 150 ? 'far' : ''}">ห่างจุด ${fmtD(h.distance_m)}</span>` : ''} ${tBadge(a.crew_type)}${lead ? ' <span class="st ok">★ หัวหน้าจุด</span>' : ''}</div></div>
+      <div class="card"><button class="btn primary big" id="goCk" type="button">🔁 ย้ายไปช่วยจุดอื่น</button><div class="small muted" style="text-align:center">เช็กอินจุดใหม่ ระบบเช็กเอาต์จุดเดิมให้เอง</div>
+        ${a.can_incident ? `<a class="btn" href="${ckUrl()}&inc=1">🆘 แจ้งเหตุ${a.team === 'medical' ? '' : ' / ของหมด'}</a>` : '<div class="small muted" style="text-align:center">เจอเหตุหรือของหมด บอกหัวหน้าจุด</div>'}
+        <button class="btn" id="goOut" type="button">🏁 เช็กเอาต์ (เลิกงาน)</button><div class="err" id="outErr"></div></div>`
+    : `<div class="card here"><div class="small muted">${a.checked_out ? 'เช็กเอาต์แล้ว' : 'ยังไม่ได้เช็กอิน'}</div>${tBadge(a.crew_type)} ${a.crew_group ? `<div class="small">${esc(a.crew_group)}</div>` : ''}
+        ${a.point_id ? `<div><b>⭐ ตำแหน่งของคุณ: ${esc(a.point_code || '')} ${esc(a.point_name || '')}</b></div>` : ''}
+        <button class="btn primary big" id="goCk" type="button" ${w.open ? '' : 'disabled'}>📍 เช็กอินที่จุด</button>
+        <div class="small muted">${w.open ? 'ถึงจุดแล้วกดปุ่ม ระบบเรียงจุดที่ใกล้คุณที่สุดให้เลือก' : `เช็กอินได้ตั้งแต่ ${esc(w.from || '')} ถึง ${esc(w.to_date || '')} ${esc(w.to || '')} น.`}</div></div>`}
+    ${a.paid_at ? `<div class="card" style="text-align:center;color:#15803d"><b>💰 ${a.pay_method === 'cash' ? 'รับเงินสดแล้ว' : 'โอนค่าตอบแทนแล้ว'}${a.pay_amount != null ? ' ' + Number(a.pay_amount).toLocaleString('th-TH') + ' บาท' : ''}</b></div>` : ''}
+    ${lead ? leadHtml(a) : (S.has_lead_code ? `<div class="card"><details id="leadBox"><summary class="small muted">หัวหน้าจุด? ใส่รหัสหัวหน้า</summary><div style="display:grid;gap:8px;margin-top:8px"><input id="lCode" inputmode="numeric" placeholder="รหัสหัวหน้าจุด"><button class="btn" id="lGo" type="button">ยืนยันเป็นหัวหน้าจุด</button><div class="err" id="lErr"></div></div></details></div>` : '')}
+    <div class="card"><div class="infoh"><h2>ข้อมูลของฉัน</h2><button class="btn sm" id="edit" type="button">✏️ Edit</button></div>
+      <div class="kv"><span>ชื่อ</span><b>${esc(m.name || '-')}</b><span>เบอร์</span><b>${esc(m.phone || '-')}</b><span>${uniLabel(a.crew_type)}</span><b>${esc(m.university || '-')}</b>
+        <span>ประเภท</span><b>${a.crew_type ? TYPE[a.crew_type] : '<span class="warnt">ยังไม่เลือก — กด Edit</span>'}${a.crew_group ? ' · ' + esc(a.crew_group) : ''}</b>
+        <span>บัญชีรับเงิน</span><b>${m.bank_account ? `${esc(m.bank_name || '')} ${esc(maskAcc(m.bank_account))}` : '<span class="warnt">ยังไม่กรอก</span>'}${m.bank_qr_url ? ' · มี QR' : ''}</b></div></div>
+    ${a.history && a.history.length ? `<div class="card"><h2>ประวัติเช็กอิน</h2><div class="hist">${a.history.map((x) => `<div><span>${esc(x.code || '')} · ${thT(x.at)}–${x.checkout_at ? thT(x.checkout_at) : 'ตอนนี้'}${x.checkout_result === 'moved' ? ' (ย้าย)' : ''}${x.by_assignment_id ? ' · หัวหน้าเช็กอินให้' : ''}</span><span>${x.distance_m != null ? fmtD(x.distance_m) : ''}</span></div>`).join('')}</div></div>` : ''}
+    ${S.note ? `<div class="note">${esc(S.note)}</div>` : ''}`;
+  if ($('#goCk')) $('#goCk').onclick = () => { ckView = true; ckPick = null; gps = null; render(); window.scrollTo(0, 0); };   // หาตำแหน่งใหม่ทุกครั้ง (ย้ายจุดแล้วตำแหน่งเปลี่ยน)
+  $('#edit').onclick = () => { editing = true; render(); };
+  if ($('#goOut')) $('#goOut').onclick = async () => { const b = $('#goOut');
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'แตะอีกครั้งเพื่อยืนยันเช็กเอาต์'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = '🏁 เช็กเอาต์ (เลิกงาน)'; } }, 4000); return; }
+    b.disabled = true; try { S = await api(`/api/crew/${ID}/checkout`, 'POST', gps ? { lat: gps.lat, lng: gps.lng } : {}); toast('เช็กเอาต์แล้ว ขอบคุณครับ 🙏'); render(); } catch (e) { $('#outErr').textContent = e.message; b.disabled = false; } };
+  if ($('#lGo')) $('#lGo').onclick = async () => { $('#lErr').textContent = ''; try { S = await api(`/api/crew/${ID}/lead`, 'POST', { code: $('#lCode').value }); toast('เป็นหัวหน้าจุดแล้ว'); render(); } catch (e) { $('#lErr').textContent = e.message; } };
+  if (lead) bindLead(app);
+  if (location.hash === '#lead') { const d = $('#leadBox'); if (d) d.open = true; ($('#leadCard') || $('#leadBox') || app).scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', location.pathname); }
+}
+function leadHtml(a) {
+  const h = a.here;
+  return `<div class="card" id="leadCard"><h2>★ หัวหน้าจุด${h ? ' · ' + esc(h.code || '') : ''}</h2>
+    ${h ? '' : '<div class="small warnt">เช็กอินจุดของคุณก่อน จึงจะเช็กอินแทนน้องได้</div>'}
+    <input id="lq" type="search" placeholder="🔍 ค้นชื่อหรือเบอร์น้อง (2 ตัวอักษรขึ้นไป)" autocomplete="off"><div class="sr" id="lres"></div>
+    <h2 style="margin-top:6px">อยู่ที่จุดนี้ตอนนี้ (${S.team ? S.team.length : 0})</h2>
+    <div class="ppl">${(S.team || []).map((x) => `<div class="pp">${x.avatar_url ? `<img src="${esc(x.avatar_url)}" alt="">` : '<span class="ph">🙋</span>'}
+      <div><b>${esc(x.name)}</b> ${tBadge(x.crew_type)}${x.role === 'lead' ? ' <span class="small muted">(หัวหน้า)</span>' : ''}<br><span class="small">${esc(x.phone || '')} · ${esc(x.unit || '')} · เข้า ${thT(x.checked_at)}</span></div>
+      <div>${x.id === a.id ? '' : `<button class="btn sm" data-la="checkout" data-id="${x.id}" type="button">เช็กเอาต์แทน</button>`}</div></div>`).join('') || '<div class="small muted">ยังไม่มีใคร</div>'}</div></div>`;
+}
+function bindLead(app) {
+  const doAct = async (b) => { b.disabled = true; try { S = await api(`/api/crew/${ID}/lead/${b.dataset.id}/${b.dataset.la}`, 'POST', {}); toast(b.dataset.la === 'checkin' ? 'เช็กอินแทนแล้ว' : 'เช็กเอาต์แทนแล้ว'); const qv = $('#lq') ? $('#lq').value : ''; render(); if (qv && $('#lq')) { $('#lq').value = qv; $('#lq').dispatchEvent(new Event('input')); } } catch (e) { toast(e.message); b.disabled = false; } };
+  app.querySelectorAll('[data-la]').forEach((b) => b.onclick = () => doAct(b));
+  let t = null;
+  $('#lq').oninput = () => { clearTimeout(t); t = setTimeout(async () => { const v = $('#lq').value.trim(); if (v.length < 2) { $('#lres').innerHTML = ''; return; }
+    try { const rows = await api(`/api/crew/${ID}/lead/search?q=${encodeURIComponent(v)}`); const here = S.assignment.here;
+      $('#lres').innerHTML = rows.map((x) => `<div class="pp">${x.avatar_url ? `<img src="${esc(x.avatar_url)}" alt="">` : '<span class="ph">🙋</span>'}<div><b>${esc(x.name)}</b> ${tBadge(x.crew_type)}<br><span class="small">${esc(x.phone || '')} · ${esc(x.unit || '')}${x.here_code ? ` · อยู่ ${esc(x.here_code)}` : ' · ยังไม่เช็กอิน'}</span></div>
+        <div>${here && x.here_code !== here.code ? `<button class="btn sm primary" data-la="checkin" data-id="${x.id}" type="button">เช็กอินแทนที่ ${esc(here.code)}</button>` : x.here_code && here && x.here_code === here.code ? '<span class="small muted">อยู่จุดนี้แล้ว</span>' : ''}</div></div>`).join('') || '<div class="small muted">ไม่พบชื่อนี้</div>';
+      $('#lres').querySelectorAll('[data-la]').forEach((b) => b.onclick = () => doAct(b)); } catch (e) { $('#lres').innerHTML = `<div class="err">${esc(e.message)}</div>`; } }, 250); };
+}
+function locate() {
+  return new Promise((resolve) => { if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition((p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }), () => resolve(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }); });
+}
+function renderCheckin(app) {
+  const a = S.assignment, cur = a.here && a.here.point_id;
+  const mine = a.point_id || null;   // ตำแหน่งที่ผู้จัดกำหนดไว้ (นำเข้ารายชื่อ) → อยู่บนสุดเสมอ
+  const list = S.points.map((p) => ({ ...p, d: gps ? distM([gps.lng, gps.lat], [p.lng, p.lat]) : null })).sort((x, y) => (y.id === mine) - (x.id === mine) || (gps ? x.d - y.d : 0));
+  if (mine && ckPick === null && mine !== cur) ckPick = mine;
+  app.innerHTML = `<div class="card"><div class="infoh"><h2>📍 เช็กอินที่จุด</h2><button class="btn sm" id="ckBack" type="button">ยกเลิก</button></div>
+      <div class="small ${gps ? 'muted' : 'warnt'}" id="gpsMsg">${gps ? `ตำแหน่งของคุณ (แม่นยำ ±${gps.acc} ม.) · เรียงจากจุดที่ใกล้ที่สุด` : 'กำลังหาตำแหน่ง… (อนุญาตให้ใช้ตำแหน่งด้วย)'}</div>
+      <input id="ckq" type="search" placeholder="🔍 ค้นรหัสหรือชื่อจุด เช่น W05" autocomplete="off">
+      <div class="near" id="near">${list.map((p, i) => `<button type="button" class="np ${p.id === ckPick ? 'on' : ''} ${p.id === cur ? 'cur' : ''}" data-id="${p.id}" data-s="${esc((p.code + ' ' + p.name).toLowerCase())}" ${p.id === cur ? 'disabled' : ''} ${gps && i >= 8 ? 'data-more="1" hidden' : ''}>
+        <span><b>${esc(p.code || '')}</b> <small>${esc(p.name)}${p.id === cur ? ' · อยู่จุดนี้แล้ว' : p.id === mine ? ' · ⭐ ตำแหน่งของคุณ' : ''}</small></span><span class="dist ${p.d != null && p.d > 150 ? 'far' : ''}">${p.d != null ? fmtD(p.d) : (p.km_mark != null ? 'กม. ' + p.km_mark : '')}</span></button>`).join('')}</div>
+      ${gps && list.length > 8 ? '<button class="btn sm" id="ckMore" type="button">แสดงจุดทั้งหมด</button>' : ''}
+    </div>
+    <div class="card" id="ckGo" ${ckPick ? '' : 'hidden'}><div id="ckSel"></div>
+      <label class="btn primary big" for="ckPhoto">📷 ถ่ายรูปและเช็กอิน</label><input id="ckPhoto" type="file" accept="image/*" capture="environment" hidden>
+      <div class="small muted" style="text-align:center">ถ่ายให้เห็นจุด/โต๊ะด้านหลัง</div><div class="err" id="ckErr"></div></div>`;
+  const showSel = () => { const p = list.find((x) => x.id === ckPick); $('#ckGo').hidden = !p; if (!p) return;
+    $('#ckSel').innerHTML = `<div style="text-align:center"><div class="small muted">เช็กอินที่</div><b style="font-size:22px">${esc(p.code)} · ${esc(p.name)}</b>${p.d != null ? `<div><span class="dist ${p.d > 150 ? 'far' : ''}">ห่างจุด ${fmtD(p.d)}</span></div>` : ''}${cur ? `<div class="small muted">จะเช็กเอาต์จุด ${esc(a.here.code)} ให้อัตโนมัติ</div>` : ''}</div>`;
+    $('#ckGo').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  $('#ckBack').onclick = () => { ckView = false; render(); };
+  $('#near').querySelectorAll('.np').forEach((b) => b.onclick = () => { ckPick = +b.dataset.id; $('#near').querySelectorAll('.np').forEach((x) => x.classList.toggle('on', x === b)); showSel(); });
+  if ($('#ckMore')) $('#ckMore').onclick = () => { $('#near').querySelectorAll('[data-more]').forEach((x) => { x.hidden = false; }); $('#ckMore').remove(); };
+  $('#ckq').oninput = () => { const v = $('#ckq').value.trim().toLowerCase(); $('#near').querySelectorAll('.np').forEach((x) => { x.hidden = v ? !x.dataset.s.includes(v) : !!x.dataset.more && !!$('#ckMore'); }); };
+  $('#ckPhoto').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#ckErr').textContent = '';
+    const lab = $('label[for=ckPhoto]'); lab.textContent = '⏳ กำลังเช็กอิน…';
+    try { const photo = await shrink(f, 1280, false); const fix = gps;
+      const r = await api(`/api/crew/${ID}/checkin`, 'POST', { point_id: ckPick, lat: fix && fix.lat, lng: fix && fix.lng, accuracy: fix && fix.acc, device, photo });
+      S = r; ckView = false; render(); window.scrollTo(0, 0);
+      toast(`✅ เช็กอิน ${r.result.point}${r.result.distance_m != null ? ' · ห่างจุด ' + fmtD(r.result.distance_m) : ''}${r.result.moved_from ? ` · เช็กเอาต์ ${r.result.moved_from} ให้แล้ว` : ''}`); }
+    catch (err) { $('#ckErr').textContent = err.message; lab.textContent = '📷 ถ่ายรูปและเช็กอิน'; } e.target.value = ''; };
+  if (ckPick) showSel();
+  if (!gps) locate().then((g) => { if (!ckView) return; if (g) { gps = g; renderCheckin(app); } else $('#gpsMsg').textContent = 'หาตำแหน่งไม่ได้ — ค้นหรือเลือกจุดจากรายการได้เลย'; });
+}
+load().catch((e) => { $('#app').innerHTML = `<div class="card"><div class="err">${esc(e.message)}</div></div>`; });
+</script>
+</body>
+</html>

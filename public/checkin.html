@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>RunOps · เช็กอิน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root { --bg: #0f172a; --panel: #1e293b; --ink: #f1f5f9; --muted: #b3bdcc; --line: #3b4a63; --accent: #3b82f6; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: 'IBM Plex Sans Thai', system-ui, sans-serif; background: var(--bg); color: var(--ink); padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.wrap { max-width: 480px; margin: 0 auto; display: grid; gap: 14px; padding-top: 16px; }
+.brand { font-weight: 700; letter-spacing: .02em; color: #93c5fd; font-size: 13px; }
+h1 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.muted { color: var(--muted); } .small { font-size: 13px; }
+.card { background: var(--panel); border-radius: 14px; padding: 16px; display: grid; gap: 10px; }
+input.code { width: 100%; font-size: 36px; letter-spacing: .25em; text-align: center; padding: 14px; border-radius: 12px; border: 2px solid var(--line); background: #0b1220; color: #fff; font-family: inherit; }
+input.code:focus { outline: none; border-color: var(--accent); }
+.btn { width: 100%; padding: 16px; border-radius: 12px; border: 0; font: inherit; font-size: 18px; font-weight: 600; background: var(--accent); color: #fff; cursor: pointer; }
+.btn.big { padding: 22px; font-size: 22px; }
+.btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 400; font-size: 15px; padding: 12px; }
+.btn:disabled { opacity: .5; }
+.people { display: grid; gap: 6px; }
+.person { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 12px 14px; border-radius: 10px; background: #0b1220; border: 2px solid transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.person.me { border-color: var(--accent); }
+.person b { font-weight: 500; } .person small { color: var(--muted); display: block; font-size: 12px; }
+.pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #1e293b; color: var(--muted); white-space: nowrap; }
+.pill.ok { background: rgba(34,197,94,.15); color: var(--ok); } .pill.outside { background: rgba(245,158,11,.15); color: var(--warn); }
+.pill.out { background: rgba(148,163,184,.18); color: #cbd5e1; }
+.btn.out { background: #334155; } .btn.out.warn { background: #b45309; }
+.copanel { display: grid; gap: 10px; background: #0b1220; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.copanel h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.copanel .reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.copanel .reasons button { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.copanel .reasons button.on { border-color: var(--accent); background: rgba(59,130,246,.18); }
+.copanel textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #0f172a; color: #fff; font: inherit; }
+.status { padding: 14px; border-radius: 12px; text-align: center; font-size: 15px; }
+.status.ok { background: rgba(34,197,94,.15); color: var(--ok); } .status.warn { background: rgba(245,158,11,.15); color: var(--warn); } .status.bad { background: rgba(239,68,68,.15); color: var(--bad); }
+.status b { display: block; font-size: 24px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; } .kv span:nth-child(odd) { color: var(--muted); }
+.err { color: var(--bad); font-size: 14px; min-height: 1.2em; }
+.status img { display: block; width: 100%; max-height: 260px; object-fit: cover; border-radius: 10px; margin-top: 10px; }
+a { color: #93c5fd; }
+.stockbox { display: grid; gap: 10px; background: #0b1220; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.stockbox h2 { font-size: 17px; margin: 0; display: grid; gap: 2px; } .stockbox h2 span { font-weight: 400; }
+.srow { display: grid; gap: 6px; } .srow .sh { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; } .srow .sh small { font-weight: 400; color: var(--muted); font-size: 12px; text-align: right; }
+.slv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.slv button { padding: 12px 4px; border-radius: 10px; border: 2px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
+.slv button.on.ok { border-color: var(--ok); background: rgba(34,197,94,.18); } .slv button.on.low { border-color: var(--warn); background: rgba(245,158,11,.2); } .slv button.on.out { border-color: var(--bad); background: rgba(239,68,68,.22); }
+.slv button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sack { font-size: 13px; color: #7dd3fc; }
+.sconf { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; background: #1e293b; border-radius: 10px; padding: 8px 10px; font-size: 15px; }
+.sconf button { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; } .sconf button.ok { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.sundo { justify-self: start; padding: 8px 12px; border-radius: 10px; border: 1px dashed var(--line); background: transparent; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><div class="brand">RunOps · CHECK IN</div><h1 id="evName">กำลังโหลด…</h1><div class="muted small" id="evInfo"></div></div>
+
+  <!-- ขั้น 1: รหัสจุด -->
+  <section class="card" id="stepCode">
+    <div>ใส่<b>รหัสจุดประจำการ</b>ที่หัวหน้าทีมแจก</div>
+    <input class="code" id="code" inputmode="text" autocomplete="one-time-code" maxlength="6" placeholder="626">
+    <button class="btn" id="codeBtn" type="button">เข้าสู่จุดของฉัน →</button>
+    <div class="err" id="codeErr"></div>
+  </section>
+
+  <!-- ขั้น 2: จุด + เลือกชื่อ + เช็กอิน -->
+  <section class="card" id="stepPoint" hidden>
+    <div><div class="muted small" id="pCode"></div><h1 id="pName"></h1><div class="muted small" id="pMeta"></div></div>
+    <div class="kv" id="pKv"></div>
+    <div id="windowNote" class="status warn" hidden></div>
+    <div><div class="muted small" style="margin-bottom:6px">แตะชื่อของคุณ</div><div class="people" id="people"></div></div>
+    <div id="result" hidden></div>
+    <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+    <button class="btn big" id="checkinBtn" type="button" disabled>📷 ถ่ายรูปและเช็กอิน</button>
+    <div class="muted small" style="text-align:center" id="ciHint">ถ่ายรูปตัวเองที่จุด ระบบจะตรวจ GPS และบันทึกเวลาให้</div>
+    <button class="btn big out" id="checkoutBtn" type="button" hidden>🏁 เช็กเอาต์ (เลิกงาน)</button>
+    <div class="copanel" id="coPanel" hidden>
+      <h2 id="coTitle">ยืนยันเช็กเอาต์</h2>
+      <div class="small muted" id="coInfo"></div>
+      <div id="coReasonBox" hidden><div class="small" style="margin-bottom:6px;color:var(--warn)">ยังไม่ถึงเวลาเลิก เลือกเหตุผล</div>
+        <div class="reasons" id="coReasons"></div>
+        <textarea id="coNote" rows="2" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)" style="margin-top:8px"></textarea></div>
+      <button class="btn" id="coConfirm" type="button">✓ ยืนยันเช็กเอาต์</button>
+      <button class="btn ghost" id="coCancel" type="button">ยกเลิก</button>
+    </div>
+    <div class="err" id="ciErr"></div>
+    <a id="navLink" class="small" target="_blank" rel="noopener" hidden>นำทางไปจุดนี้ (Google Maps)</a>
+    <div class="stockbox" id="stockBox" hidden><h2>📦 ของที่จุด <span class="small muted">แตะเมื่อของใกล้หมด ทีมส่งของเห็นทันที</span></h2><div id="stockRows" style="display:grid;gap:12px"></div><div class="err" id="stockErr"></div></div>
+    <button class="btn ghost" id="incBtn" type="button" style="border-color:#7f1d1d;color:#fca5a5">🚨 แจ้งเหตุ / ขอของเพิ่ม</button>
+    <button class="btn ghost" id="logout" type="button">เปลี่ยนรหัสจุด</button>
+  </section>
+
+  <!-- แจ้งเหตุ -->
+  <section class="card" id="stepInc" hidden>
+    <div><div class="muted small">แจ้งเหตุจากจุด <span id="incPoint"></span></div><h1>เกิดอะไรขึ้น?</h1></div>
+    <div class="people" id="incTypes"></div>
+    <label class="muted small">รายละเอียด (ถ้ามี)<textarea id="incNote" rows="3" style="width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b1220;color:#fff;font:inherit"></textarea></label>
+    <label class="btn ghost" style="text-align:center">📷 แนบรูป (ไม่บังคับ) <span id="incPhotoName" class="small"></span><input id="incPhoto" type="file" accept="image/*" capture="environment" hidden></label>
+    <button class="btn big" id="incSend" type="button" style="background:var(--bad)" disabled>🚨 ส่งแจ้งเหตุ</button>
+    <div class="err" id="incErr"></div>
+    <button class="btn ghost" id="incBack" type="button">ยกเลิก</button>
+  </section>
+</div>
+<script src="/checkin.js?v=13"></script>
+</body>
+</html>

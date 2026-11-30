@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · งานอาสา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+.page { max-width: 1100px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 14px; }
+.box > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .box > header h2 { font-size: 18px; } .box > header .sub { color: var(--muted); font-size: 13px; } .box > header .btn { margin-left: auto; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.span2 { grid-column: span 2; } @media (max-width: 640px) { .span2 { grid-column: auto; } }
+.checks { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 14px; } .checks label { display: inline-flex; gap: 8px; align-items: center; }
+.kindtag { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 12.5px; font-weight: 600; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.step { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; background: #fff; color: inherit; }
+a.step:hover { border-color: var(--accent); text-decoration: none; } .step b { font-size: 15px; } .step span { font-size: 13px; color: var(--muted); }
+.step.done b::before { content: '✓ '; color: #16a34a; }
+#vmap { height: 340px; position: relative; border-radius: 12px; border: 1px solid var(--line); }
+.maptools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.maptools input { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; }
+.hint { font-size: 13px; color: #1e4fb8; background: #eef4ff; border-radius: 8px; padding: 6px 10px; }
+table.pos { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
+.pos td.nm { min-width: 210px; } .pos td.cd { width: 74px; } .pos td.kd { width: 150px; } .pos .tm { width: 118px; } .pos .num { width: 72px; }
+.pos th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12.5px; padding: 6px; border-bottom: 2px solid var(--ink); }
+.pos td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.pos input, .pos select { padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 13px; width: 100%; min-width: 0; background: #fff; }
+.pos .code { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.pin { font-size: 12px; white-space: nowrap; } .pin.own { color: #16a34a; } .pin.venue { color: var(--muted); }
+.wrapx { overflow-x: auto; }
+.vm { width: 30px; height: 30px; border-radius: 50%; background: #0284c7; color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); cursor: grab; }
+.vm.venue { background: #16a34a; width: 34px; height: 34px; font-size: 16px; }
+.vm.meet { background: #f59e0b; width: 34px; height: 34px; font-size: 16px; }
+.vm.on { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.pinbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.pinbar button { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.pinbar button.own { border-color: #0284c7; color: #0369a1; }
+.pinbar button.on { background: #0284c7; color: #fff; border-color: #0284c7; }
+.meetrow { display: grid; grid-template-columns: 130px 1fr auto; gap: 8px; align-items: end; background: #fff7e6; border: 1px solid #f5d9a6; border-radius: 10px; padding: 10px; }
+@media (max-width: 640px) { .meetrow { grid-template-columns: 1fr; } }
+.links { display: grid; gap: 8px; }
+.copyrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .copyrow code { background: #f1f5f9; padding: 6px 10px; border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div>
+  <nav data-evnav="map"></nav><script src="/evnav.js?v=5"></script></header>
+<main class="page">
+  <div class="head"><div><h1 id="title">สร้างงานอาสา</h1><div class="small muted"><span class="kindtag">🙋 งานอาสา</span> รับสมัครและดูแลอาสาสมัคร · ไม่มีเส้นทาง · ไม่นับในโควตางาน</div></div></div>
+
+  <section class="box" id="stepsBox" hidden>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section class="box">
+    <header><h2>1 · ข้อมูลงาน</h2><span class="sub">อาสาจะเห็นชื่อ วัน สถานที่ ข้อความ และค่าตอบแทน ตอนเลือกสมัคร</span></header>
+    <div class="grid">
+      <label class="f span2">ชื่องาน <input id="name" placeholder="เช่น อาสาจุดน้ำ งานวิ่ง XYZ 2026"></label>
+      <label class="f">วันงาน <input id="date" type="date"></label>
+      <label class="f">สถานะ <select id="status"><option value="draft">ร่าง (ทดสอบ · เช็กอินได้ตลอด)</option><option value="open">พร้อมใช้งาน</option><option value="live">วันงาน</option><option value="done">จบงาน</option></select></label>
+      <label class="f span2">สถานที่ <input id="venue" placeholder="เช่น สวนลุมพินี ประตู 1"></label>
+      <label class="f">เปิดเช็กอิน <input id="checkin_open" type="time"></label>
+      <label class="f">ปิดเช็กอิน / เวลาเลิก <input id="checkin_close" type="time"></label>
+      <label class="f">รัศมีเช็กอิน (เมตร) <input id="geo_radius_m" type="number" min="20" value="300"></label>
+      <label class="f">ยกเลิกได้ก่อนงาน (ชม.) <input id="cancel_hours" type="number" min="0" value="48"></label>
+      <label class="f span2">ข้อความถึงอาสา <input id="volunteer_note" placeholder="เช่น รายงานตัว 04:30 ที่เต็นท์ทีมงาน รับเสื้อและอาหารเช้า"></label>
+      <label class="f span2">ค่าตอบแทน / สวัสดิการ <input id="volunteer_pay" placeholder="เช่น 500 บาท + เสื้อ + อาหาร (โอนภายใน 7 วัน)"></label>
+    </div>
+    <div class="checks"><label><input type="checkbox" id="volunteer_open"> เปิดรับสมัครอาสา (ขึ้นในหน้า /v และ LINE 3210)</label><label><input type="checkbox" id="auto_approve"> ยืนยันทันทีถ้าตำแหน่งว่าง (เฉพาะคนที่อนุมัติเข้าคลังแล้ว)</label></div>
+    <div class="actions" style="display:flex;gap:10px;align-items:center"><button class="btn primary" id="save" type="button">บันทึกข้อมูลงาน</button><span class="small muted" id="saveMsg"></span></div>
+  </section>
+
+  <section class="box" id="mapBox" hidden>
+    <header><h2>2 · สถานที่และจุดเช็กอิน</h2><span class="sub">หมุดสีเขียว = สถานที่งาน ใช้ตรวจ GPS ตอนเช็กอิน · ตำแหน่งที่ไม่ได้ปักเองจะใช้หมุดนี้</span></header>
+    <div class="maptools"><input id="q" placeholder="ค้นหาสถานที่…"><button class="btn sm" id="go" type="button">ค้นหา</button><button class="btn sm" id="pinVenue" type="button">📍 ปักหมุดสถานที่งาน</button></div>
+    <div class="meetrow"><label class="f">🚩 จุดรวมตัว เวลา <input id="meet_time" type="time"></label><label class="f">รายละเอียดจุดรวมตัว <input id="meet_note" placeholder="เช่น หน้าเต็นท์ทีมงาน ข้างประตู 2 รับเสื้อ+อาหารเช้า"></label><button class="btn sm" id="pinMeet" type="button">🚩 ปักจุดรวมตัว</button></div>
+    <div class="pinbar" id="pinbar"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div id="vmap"></div>
+  </section>
+
+  <section class="box" id="posBox" hidden>
+    <header><h2>3 · ตำแหน่งที่รับสมัคร</h2><span class="sub" id="posSum"></span><button class="btn primary sm" id="addPos" type="button">+ เพิ่มตำแหน่ง</button></header>
+    <div class="wrapx"><table class="pos"><thead><tr><th>รหัส</th><th>ชื่อตำแหน่ง / หน้าที่</th><th>ประเภท</th><th>รับ (คน)</th><th>เข้า</th><th>ออก</th><th>เปิดให้สมัคร</th><th>จุดเช็กอิน</th><th></th></tr></thead><tbody id="pos"></tbody></table></div>
+    <div class="small muted">แก้ช่องไหนบันทึกทันที · รหัสใช้ตอนเช็กอิน (อาสาใส่รหัสที่หน้าเช็กอิน) · เปลี่ยนรหัสได้</div>
+  </section>
+
+  <section class="box" id="linkBox" hidden>
+    <header><h2>4 · ลิงก์ที่ใช้</h2></header>
+    <div class="links" id="links"></div>
+  </section>
+  <section class="box" id="joinBox" hidden>
+    <header><h2>5 · ผูกกับงานหลักของบริษัทผู้จัด</h2><span class="sub">ไม่บังคับ · ใช้เมื่อเป็นงานวิ่งเดียวกัน</span></header>
+    <div id="joinBody" style="display:grid;gap:10px"></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); };
+const api = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); throw new Error('เข้าสู่ระบบก่อน'); } if (!r.ok) throw new Error(j.error || r.status); return j; };
+const qs = new URLSearchParams(location.search), ORG = Number(qs.get('org')) || null;
+let eventId = Number((location.pathname.match(/^\/e\/(\d+)/) || [])[1]) || null;
+const F = ['name', 'date', 'status', 'venue', 'checkin_open', 'checkin_close', 'geo_radius_m', 'cancel_hours', 'volunteer_note', 'volunteer_pay'];
+const KINDS = { other: '🙋 ทั่วไป', water: '💧 จุดน้ำ', food: '🍌 อาหาร', baggage: '🎒 ฝากของ', finish: '🏁 ปล่อยตัว/เส้นชัย', cheer: '📣 จุดเชียร์', medical: '✚ พยาบาล' };
+let ev = null, points = [], venue = null, meet = null, mode = null, map = null, markers = new Map(), venueMk = null, meetMk = null;
+
+async function load() {
+  if (ORG) $('#homeLink').href = '/?org=' + ORG;
+  if (!eventId) { $('#status').value = 'draft'; $('#volunteer_open').checked = true;
+    ['mapBox', 'posBox'].forEach((id) => $('#' + id).hidden = false);
+    initMap(); renderPos(); renderPinbar(); return; }
+  ev = await api('/api/events/' + eventId);
+  if (ev.kind !== 'volunteer') { location.href = '/e/' + eventId; return; }
+  document.title = 'RunOps · ' + ev.name; $('#title').textContent = ev.name; if (window.EvNav) EvNav.setKind('volunteer');
+  F.forEach((k) => { if (ev[k] != null) $('#' + k).value = ev[k]; });
+  $('#volunteer_open').checked = !!ev.volunteer_open; $('#auto_approve').checked = !!ev.auto_approve;
+  if (ev.org_id) { $('#homeLink').href = '/'; }
+  venue = ev.center_lng != null ? [ev.center_lng, ev.center_lat] : null;
+  meet = ev.meet_lng != null ? [ev.meet_lng, ev.meet_lat] : null; $('#meet_time').value = ev.meet_time || ''; $('#meet_note').value = ev.meet_note || '';
+  points = ev.points || [];
+  ['mapBox', 'posBox', 'linkBox', 'stepsBox', 'joinBox'].forEach((id) => $('#' + id).hidden = false);
+  $('#navTeam').hidden = $('#navCtl').hidden = false; $('#navTeam').href = `/e/${eventId}/team`; $('#navCtl').href = `/e/${eventId}/control`;
+  initMap(); renderPos(); renderPinbar(); renderLinks(); renderSteps(); renderJoin().catch((e) => toast(e.message));
+}
+function renderSteps() {
+  const open = points.filter((p) => p.open_volunteer).length;
+  $('#steps').innerHTML = [
+    [!!venue, 'ปักหมุดสถานที่', venue ? 'ตรวจ GPS ตอนเช็กอินได้แล้ว' : 'ปักหมุดในข้อ 2 เพื่อให้เช็กอินได้', '#mapBox'],
+    [points.length > 0, `ตำแหน่ง ${points.length} รายการ`, `รับรวม ${points.reduce((n, p) => n + p.need_count, 0)} คน · เปิดสมัคร ${open} ตำแหน่ง`, '#posBox'],
+    [!!ev.volunteer_open, ev.volunteer_open ? 'เปิดรับสมัครแล้ว' : 'ยังไม่เปิดรับสมัคร', ev.volunteer_open ? 'อาสาเห็นงานนี้ในหน้า /v' : 'ติ๊ก "เปิดรับสมัครอาสา" ในข้อ 1', '#'],
+    [false, 'ใบสมัครและรายชื่อ →', 'อนุมัติ ลงตำแหน่ง เพิ่มจากคลังอาสา', `/e/${eventId}/team`],
+    [false, 'วันงาน →', 'ดูใครเช็กอินแล้ว เช็กอิน/เช็กเอาต์แทน', `/e/${eventId}/control`],
+  ].map(([done, t, s, href]) => `<a class="step ${done ? 'done' : ''}" href="${href}"><b>${esc(t)}</b><span>${esc(s)}</span></a>`).join('');
+}
+// ---------- บันทึกข้อมูลงาน ----------
+const meetBody = () => ({ meet_time: $('#meet_time').value.trim(), meet_note: $('#meet_note').value.trim(), meet_lng: meet ? meet[0] : null, meet_lat: meet ? meet[1] : null });
+// หน้าสร้างใหม่: สร้างงานให้อัตโนมัติเมื่อเริ่มเพิ่มตำแหน่ง (ต้องมีชื่องาน)
+async function ensureEvent() {
+  if (eventId) return true;
+  const b = {}; F.forEach((k) => b[k] = $('#' + k).value.trim());
+  if (!b.name) { toast('ใส่ชื่องานในข้อ 1 ก่อน'); $('#name').focus(); return false; }
+  Object.assign(b, { volunteer_open: $('#volunteer_open').checked, auto_approve: $('#auto_approve').checked, kind: 'volunteer', template: 'volunteer' }, meetBody());
+  if (venue) { b.center_lng = venue[0]; b.center_lat = venue[1]; b.zoom = 16; }
+  if (ORG) b.org_id = ORG;
+  ev = await api('/api/events', 'POST', b); eventId = ev.id; points = ev.points || [];
+  history.replaceState(null, '', '/e/' + eventId);
+  document.title = 'RunOps · ' + ev.name; $('#title').textContent = ev.name;
+  ['linkBox', 'stepsBox', 'joinBox'].forEach((id) => { const el = $('#' + id); if (el) el.hidden = false; });
+  $('#navTeam').hidden = $('#navCtl').hidden = false; $('#navTeam').href = `/e/${eventId}/team`; $('#navCtl').href = `/e/${eventId}/control`;
+  renderLinks(); renderSteps(); renderJoin().catch(() => {}); toast('สร้างงานแล้ว (บันทึกเป็นร่าง)');
+  return true;
+}
+$('#save').onclick = async () => {
+  const b = {}; F.forEach((k) => b[k] = $('#' + k).value.trim());
+  if (!b.name) return toast('ใส่ชื่องาน');
+  Object.assign(b, { volunteer_open: $('#volunteer_open').checked, auto_approve: $('#auto_approve').checked, kind: 'volunteer', template: 'volunteer' });
+  if (venue) { b.center_lng = venue[0]; b.center_lat = venue[1]; b.zoom = 16; }
+  Object.assign(b, meetBody());
+  $('#save').disabled = true;
+  try {
+    if (!eventId) { if (ORG) b.org_id = ORG; const r = await api('/api/events', 'POST', b); location.href = '/e/' + r.id; return; }
+    ev = await api('/api/events/' + eventId, 'PUT', b); $('#title').textContent = ev.name; $('#saveMsg').textContent = '✓ บันทึกแล้ว'; renderSteps(); renderLinks();
+  } catch (e) { toast(e.message); }
+  $('#save').disabled = false;
+};
+// ---------- แผนที่ ----------
+function initMap() {
+  map = new maplibregl.Map({ container: 'vmap', style: 'https://tiles.openfreemap.org/styles/positron', center: venue || meet || [100.5018, 13.7563], zoom: venue || meet ? 16 : 11 });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  map.on('load', () => { drawMarkers(); });
+  map.on('click', async (e) => {
+    if (!mode) return;
+    const ll = [+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)];
+    if (mode === 'venue') { await setVenue(ll); }
+    else if (mode === 'meet') { await setMeet(ll); }
+    else { const p = points.find((x) => x.id === mode); if (p) { await savePos(p, { lng: ll[0], lat: ll[1] }); toast('ปักจุดเช็กอินของ ' + (p.code || p.name) + ' แล้ว'); } }
+    setMode(null);
+  });
+}
+function setMode(m) { mode = m; map.getCanvas().style.cursor = m ? 'crosshair' : ''; const h = $('#hint'); h.hidden = !m; if (m) h.textContent = m === 'venue' ? 'คลิกบนแผนที่ตรงสถานที่งาน' : m === 'meet' ? 'คลิกบนแผนที่ตรงจุดรวมตัวอาสา' : `คลิกบนแผนที่ตรงจุดของ ${(points.find((x) => x.id === m) || {}).code || ''} ${(points.find((x) => x.id === m) || {}).name || ''} (ลากหมุดย้ายทีหลังได้)`; renderPinbar(); }
+const same = (p, ll) => ll && p.lng != null && Math.abs(p.lng - ll[0]) < 1e-6 && Math.abs(p.lat - ll[1]) < 1e-6;
+async function setMeet(ll) {
+  const old = meet; meet = ll;
+  if (!eventId) { drawMarkers(); renderPos(); toast('ปักจุดรวมตัวแล้ว (บันทึกพร้อมข้อมูลงาน)'); return; }
+  ev = await api('/api/events/' + eventId, 'PUT', { meet_lng: ll ? ll[0] : null, meet_lat: ll ? ll[1] : null });
+  for (const p of points) if (old && same(p, old) && !p.linked_point_id) await savePos(p, ll ? { lng: ll[0], lat: ll[1] } : { lng: venue ? venue[0] : null, lat: venue ? venue[1] : null }, true);   // ตำแหน่งที่ใช้จุดรวมตัว ย้ายตาม
+  drawMarkers(); renderPos(); toast(ll ? 'ปักจุดรวมตัวแล้ว' : 'ลบจุดรวมตัวแล้ว');
+}
+$('#pinMeet').onclick = () => setMode(mode === 'meet' ? null : 'meet');
+['meet_time', 'meet_note'].forEach((k) => $('#' + k).onchange = async () => { if (!eventId) return; try { ev = await api('/api/events/' + eventId, 'PUT', { [k]: $('#' + k).value.trim() }); toast('บันทึกจุดรวมตัวแล้ว'); } catch (e) { toast(e.message); } });
+function renderPinbar() {
+  $('#pinMeet').textContent = mode === 'meet' ? 'ยกเลิก' : meet ? '🚩 ย้ายจุดรวมตัว' : '🚩 ปักจุดรวมตัว';
+  $('#pinbar').innerHTML = points.length ? '<b>ปักหมุดตำแหน่ง:</b> ' + points.map((p) => `<button type="button" data-p="${p.id}" class="${mode === p.id ? 'on' : isOwnPin(p) ? 'own' : ''}" title="${isOwnPin(p) ? 'ปักแล้ว คลิกเพื่อปักใหม่ หรือลากหมุดบนแผนที่' : 'ยังใช้หมุดสถานที่ คลิกแล้วคลิกบนแผนที่'}">${isOwnPin(p) ? '📍' : '○'} ${esc(p.code || '')} ${esc(p.name)}</button>`).join('') : '';
+  $('#pinbar').querySelectorAll('[data-p]').forEach((b) => b.onclick = () => setMode(mode === +b.dataset.p ? null : +b.dataset.p));
+}
+const isOwnPin = (p) => p.lng != null && !(venue && Math.abs(p.lng - venue[0]) < 1e-6 && Math.abs(p.lat - venue[1]) < 1e-6) && !(meet && Math.abs(p.lng - meet[0]) < 1e-6 && Math.abs(p.lat - meet[1]) < 1e-6);
+async function setVenue(ll) {
+  const old = venue; venue = ll;
+  if (!eventId) { drawMarkers(); renderPos(); toast('ปักหมุดสถานที่แล้ว (บันทึกพร้อมข้อมูลงาน)'); return; }
+  ev = await api('/api/events/' + eventId, 'PUT', { center_lng: ll[0], center_lat: ll[1], zoom: 16 });
+  // ตำแหน่งที่ใช้หมุดสถานที่ (ไม่ได้ปักเอง) ย้ายตาม
+  for (const p of points) if (p.lng == null || (old && Math.abs(p.lng - old[0]) < 1e-6 && Math.abs(p.lat - old[1]) < 1e-6)) await savePos(p, { lng: ll[0], lat: ll[1] }, true);
+  drawMarkers(); renderPos(); renderSteps(); toast('ปักหมุดสถานที่งานแล้ว');
+}
+function drawMarkers() {
+  markers.forEach((m) => m.remove()); markers.clear(); if (venueMk) venueMk.remove(); venueMk = null; if (meetMk) meetMk.remove(); meetMk = null;
+  if (meet) { const el = document.createElement('div'); el.className = 'vm meet'; el.textContent = '🚩'; el.title = 'จุดรวมตัวอาสา (ลากเพื่อย้าย)';
+    meetMk = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(meet).addTo(map);
+    meetMk.on('dragend', () => { const l = meetMk.getLngLat(); setMeet([+l.lng.toFixed(6), +l.lat.toFixed(6)]); }); }
+  if (venue) { const el = document.createElement('div'); el.className = 'vm venue'; el.textContent = '📍'; el.title = 'สถานที่งาน (ลากเพื่อย้าย)';
+    venueMk = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(venue).addTo(map);
+    venueMk.on('dragend', () => { const l = venueMk.getLngLat(); setVenue([+l.lng.toFixed(6), +l.lat.toFixed(6)]); }); }
+  for (const p of points) { if (!isOwnPin(p)) continue;
+    const el = document.createElement('div'); el.className = 'vm'; el.textContent = p.code || '•'; el.title = `${p.code || ''} ${p.name} (ลากเพื่อย้าย)`;
+    const mk = new maplibregl.Marker({ element: el, draggable: true }).setLngLat([p.lng, p.lat]).addTo(map);
+    mk.on('dragend', () => { const l = mk.getLngLat(); savePos(p, { lng: +l.lng.toFixed(6), lat: +l.lat.toFixed(6) }); });
+    markers.set(p.id, mk); }
+  renderPinbar();
+}
+$('#pinVenue').onclick = () => setMode(mode === 'venue' ? null : 'venue');
+$('#go').onclick = search; $('#q').onkeydown = (e) => { if (e.key === 'Enter') search(); };
+async function search() {
+  const s = $('#q').value.trim(); if (!s) return;
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=th&q=' + encodeURIComponent(s)).then((x) => x.json()).catch(() => []);
+  if (!r.length) return toast('ไม่พบสถานที่ ลองคลิกปักเองบนแผนที่');
+  map.flyTo({ center: [+r[0].lon, +r[0].lat], zoom: 16 });
+  if (!venue) { await setVenue([+(+r[0].lon).toFixed(6), +(+r[0].lat).toFixed(6)]); }
+}
+// ---------- ตำแหน่ง ----------
+function nextCode() { const used = new Set(points.map((p) => p.code)); let n = 1; while (used.has('V' + n)) n++; return 'V' + n; }
+function renderPos() {
+  const need = points.reduce((n, p) => n + p.need_count, 0);
+  $('#posSum').textContent = points.length ? `${points.length} ตำแหน่ง · รับรวม ${need} คน` : 'ยังไม่มีตำแหน่ง';
+  $('#pos').innerHTML = points.map((p) => `<tr data-id="${p.id}">
+      <td class="cd"><input class="code" data-f="code" value="${esc(p.code || '')}" maxlength="6"></td>
+      <td class="nm"><input data-f="name" value="${esc(p.name)}"></td>
+      <td class="kd"><select data-f="kind">${Object.entries(KINDS).map(([k, t]) => `<option value="${k}" ${p.kind === k ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+      <td class="num"><input data-f="need_count" type="number" min="1" value="${p.need_count}"></td>
+      <td class="tm"><input data-f="shift_start" type="time" value="${esc(p.shift_start || '')}"></td>
+      <td class="tm"><input data-f="shift_end" type="time" value="${esc(p.shift_end || '')}"></td>
+      <td style="text-align:center"><input data-f="open_volunteer" type="checkbox" ${p.open_volunteer ? 'checked' : ''}></td>
+      <td><span class="pin ${isOwnPin(p) ? 'own' : 'venue'}">${p.linked_point_id ? '🔗 ตามจุดงานหลัก' : isOwnPin(p) ? '📍 ปักเฉพาะ' : same(p, meet) ? '🚩 ที่จุดรวมตัว' : venue ? 'ใช้หมุดสถานที่' : '⚠️ ยังไม่มีพิกัด'}</span><br>${meet && !same(p, meet) && !p.linked_point_id ? `<button class="btn sm" data-meet type="button" title="ให้ตำแหน่งนี้เช็กอินที่จุดรวมตัว">🚩 ใช้จุดรวมตัว</button> ` : ''}<button class="btn sm" data-pin type="button">📍 ปักบนแผนที่</button></td>
+      <td><button class="btn sm" data-del type="button" title="ลบตำแหน่ง">✕</button></td></tr>`).join('') || '<tr><td colspan="9" class="muted">กด "+ เพิ่มตำแหน่ง" เช่น จุดน้ำ รับฝากของ ประจำเต็นท์แพทย์</td></tr>';
+  $('#pos').querySelectorAll('tr[data-id]').forEach((tr) => {
+    const p = points.find((x) => x.id === +tr.dataset.id);
+    tr.querySelectorAll('[data-f]').forEach((inp) => inp.onchange = () => { const f = inp.dataset.f; const v = inp.type === 'checkbox' ? inp.checked : f === 'need_count' ? Math.max(1, +inp.value || 1) : f === 'code' ? inp.value.trim().toUpperCase() : inp.value.trim(); savePos(p, { [f]: v }); });
+    tr.querySelector('[data-pin]').onclick = () => { setMode(p.id); $('#mapBox').scrollIntoView({ behavior: 'smooth' }); };
+    const mb = tr.querySelector('[data-meet]'); if (mb) mb.onclick = () => savePos(p, { lng: meet[0], lat: meet[1] });
+    tr.querySelector('[data-del]').onclick = async () => { if (!window.confirm(`ลบตำแหน่ง ${p.code || ''} ${p.name}? คนที่ลงตำแหน่งนี้จะกลายเป็นยังไม่มีจุด`)) return; await api('/api/points/' + p.id, 'DELETE'); points = points.filter((x) => x !== p); renderPos(); drawMarkers(); renderSteps(); renderLinks(); };
+  });
+}
+async function savePos(p, patch, quiet) {
+  try { const n = await api('/api/points/' + p.id, 'PUT', patch); Object.assign(p, n); if (!quiet) { drawMarkers(); renderPos(); renderSteps(); renderLinks(); } }
+  catch (e) { toast(e.message); }
+}
+$('#addPos').onclick = async () => {
+  try { if (!(await ensureEvent())) return; } catch (e) { return toast(e.message); }
+  if (!venue) toast('แนะนำให้ปักหมุดสถานที่ก่อน ตำแหน่งจะใช้พิกัดนี้ตรวจ GPS ตอนเช็กอิน');
+  const b = { code: nextCode(), name: 'ตำแหน่งใหม่', kind: 'other', team: 'volunteer', need_count: 5, open_volunteer: true, sort: points.length,
+    shift_start: $('#checkin_open').value || null, shift_end: $('#checkin_close').value || null };
+  if (venue) { b.lng = venue[0]; b.lat = venue[1]; }
+  try { const p = await api(`/api/events/${eventId}/points`, 'POST', b); points.push(p); renderPos(); renderSteps(); renderLinks();
+    const inp = $('#pos').querySelector(`tr[data-id="${p.id}"] [data-f=name]`); if (inp) inp.select(); } catch (e) { toast(e.message); }
+};
+// ---------- ลิงก์ ----------
+function renderLinks() {
+  const o = location.origin, ck = `${o}/c/${eventId}`;
+  $('#links').innerHTML = `
+    <div class="copyrow"><b style="min-width:150px">หน้าเช็กอินอาสา</b><code>${ck}</code><button class="btn sm" data-copy="${ck}" type="button">คัดลอก</button><span class="small muted">อาสาเปิดลิงก์ ใส่รหัสตำแหน่ง (${points.map((p) => esc(p.code)).filter(Boolean).join(', ') || '–'}) แล้วถ่ายรูปเช็กอิน</span></div>
+    <div class="copyrow"><b style="min-width:150px">หน้าสมัครอาสา</b><code>${o}/v</code><button class="btn sm" data-copy="${o}/v" type="button">คัดลอก</button><span class="small muted">${ev && ev.volunteer_open ? 'งานนี้ขึ้นในรายการงานที่เปิดรับแล้ว (และปุ่มใน LINE 3210)' : 'ยังไม่ขึ้น: ติ๊ก "เปิดรับสมัครอาสา" แล้วบันทึก'}</span></div>`;
+  $('#links').querySelectorAll('[data-copy]').forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('คัดลอกแล้ว'); } catch { window.prompt('คัดลอกลิงก์:', b.dataset.copy); } });
+}
+// ---------- ผูกกับงานหลัก (บริษัทผู้จัด) ----------
+let ME = null;
+const KIND_ICON = { water: '💧', medical: '✚', traffic: '👮', patrol: '🚔', marshal: '🚩', baggage: '🎒', food: '🍌', finish: '🏁', cheer: '📣', other: '●' };
+async function renderJoin() {
+  if (!ME) ME = await api('/api/account/me').catch(() => ({}));
+  const t = await api(`/api/events/${eventId}/link-target`);
+  const box = $('#joinBody');
+  if (!t) {
+    let sup = '';
+    if (ME.role === 'super') { const all = (await api('/api/events')).filter((e) => e.kind !== 'volunteer');
+      sup = `<div class="copyrow"><b style="min-width:150px">ผู้ดูแลระบบผูกให้</b><select id="jev" style="padding:7px;border:1px solid var(--line-strong);border-radius:8px;font:inherit;max-width:100%"><option value="">เลือกงานเต็ม…</option>${all.map((e) => `<option value="${e.id}">#${e.id} ${esc(e.name)}</option>`).join('')}</select><button class="btn sm" id="jevGo" type="button">ผูก</button></div>`; }
+    box.innerHTML = `<div class="copyrow"><b style="min-width:150px">รหัสเชิญจากผู้จัด</b><input id="jcode" maxlength="8" placeholder="เช่น K7Q2MX" style="text-transform:uppercase;letter-spacing:.15em;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;font:inherit;width:160px"><button class="btn primary sm" id="jgo" type="button">ผูกกับงานหลัก</button></div>${sup}
+      <div class="small muted">ใช้เมื่องานอาสานี้เป็นงานเดียวกับงานวิ่งของบริษัทผู้จัด · ขอรหัสเชิญจากผู้จัด (หน้าแผนที่ของงาน › ทีมอาสาที่ผูก) · ผูกแล้วผู้จัดเห็นชื่อ เบอร์ และสถานะเช็กอินของอาสาที่จุดในงานเขา (ไม่เห็นบัญชีและค่าตอบแทน) · รายชื่อ การอนุมัติ และการจ่ายเงินยังเป็นของทีมอาสา</div>`;
+    const go = async (body) => { try { const r = await api(`/api/events/${eventId}/link`, 'POST', body); toast('ผูกกับ ' + r.event.name + ' แล้ว จับคู่ตำแหน่งกับจุดต่อได้เลย'); renderJoin(); } catch (e) { toast(e.message); } };
+    $('#jgo').onclick = () => { const c = $('#jcode').value.trim(); if (!c) return toast('ใส่รหัสเชิญ'); go({ code: c }); };
+    if ($('#jevGo')) $('#jevGo').onclick = () => { if (!$('#jev').value) return toast('เลือกงาน'); go({ event_id: +$('#jev').value }); };
+    return;
+  }
+  const opts = (sel) => '<option value="">— ยังไม่จับคู่ (ใช้หมุดของงานอาสา) —</option>' + t.points.map((p) => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${KIND_ICON[p.kind] || '●'} ${esc(p.code || '')} ${esc(p.name)}${p.km_mark != null ? ' · กม. ' + p.km_mark : ''}</option>`).join('');
+  const mapped = points.filter((p) => p.linked_point_id).length;
+  box.innerHTML = `<div class="copyrow"><span>ผูกกับ <b>${esc(t.name)}</b>${t.org_name ? ' · ' + esc(t.org_name) : ''}${t.date ? ' · ' + esc(t.date) : ''}</span><button class="btn sm" id="junlink" type="button" style="margin-left:auto">ยกเลิกการผูก</button></div>
+    <div class="small muted">จับคู่ตำแหน่ง ${mapped}/${points.length} · ตำแหน่งที่จับคู่แล้วจะใช้หมุดเช็กอินของจุดนั้น และอาสาจะขึ้นในหน้าผู้ควบคุมของผู้จัดที่จุดนั้น</div>
+    <div class="wrapx"><table class="pos" style="min-width:600px"><thead><tr><th>ตำแหน่งของทีมอาสา</th><th>จุดในงานหลัก</th></tr></thead><tbody>${points.map((p) => `<tr data-id="${p.id}"><td><b>${esc(p.code || '')}</b> ${esc(p.name)} <small class="muted">(${p.need_count} คน)</small></td><td><select class="jmap">${opts(p.linked_point_id)}</select></td></tr>`).join('') || '<tr><td colspan="2" class="muted">เพิ่มตำแหน่งในข้อ 3 ก่อน</td></tr>'}</tbody></table></div>`;
+  $('#junlink').onclick = async () => { if (!window.confirm('ยกเลิกการผูกกับงานหลัก? ผู้จัดจะไม่เห็นอาสาของทีมในงานเขาอีก')) return; await api(`/api/events/${eventId}/unlink`, 'POST', {}); points.forEach((p) => p.linked_point_id = null); toast('ยกเลิกการผูกแล้ว'); renderJoin(); };
+  box.querySelectorAll('.jmap').forEach((sel) => sel.onchange = async () => { const p = points.find((x) => x.id === +sel.closest('tr').dataset.id);
+    try { const n = await api('/api/points/' + p.id, 'PUT', { linked_point_id: sel.value ? +sel.value : null }); Object.assign(p, n); drawMarkers(); renderPos(); toast(sel.value ? 'จับคู่แล้ว หมุดเช็กอินย้ายไปที่จุดนั้น' : 'ยกเลิกการจับคู่'); renderJoin(); } catch (e) { toast(e.message); } });
+}
+
+load().catch((e) => toast(e.message));
+</script>
+</body>
+</html>

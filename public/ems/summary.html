@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สรุปงานแพทย์</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css" rel="stylesheet">
+<link rel="stylesheet" href="/ems/em.css?v=4">
+<style>
+  body { background: var(--paper); }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 28px 18px 60px; }
+  .head { display: flex; align-items: end; gap: 14px; flex-wrap: wrap; margin-bottom: 24px; } .head h1 { font-size: 26px; flex: 1; } .head p { margin: 4px 0 0; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .kpi { border-top: 3px solid var(--ink); padding-top: 10px; } .kpi b { display: block; font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; } .kpi span { font-size: 14px; color: var(--muted); }
+  .kpi.red { border-color: var(--red); } .kpi.amber { border-color: var(--amber); } .kpi.medic { border-color: var(--medic); }
+  h2 { font-size: 18px; margin: 28px 0 10px; }
+  .bars { display: grid; gap: 6px; } .bar { display: grid; grid-template-columns: 150px 1fr 40px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar i { display: block; height: 18px; background: var(--ink); border-radius: 3px; min-width: 2px; } .bar.red i { background: var(--red); } .bar.amber i { background: var(--amber); } .bar.medic i { background: var(--medic); }
+  .bar b { text-align: right; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } th { font-weight: 600; color: var(--muted); font-size: 13px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #map { height: 360px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+  @media print { .top, .btn { display: none; } .wrap { padding: 0; } }
+</style>
+</head>
+<body>
+<header class="top"><span class="brand"><i></i>ศูนย์แพทย์</span><nav><a href="/">งาน</a><a id="lnk-dash">ศูนย์แพทย์</a></nav></header>
+<main class="wrap">
+  <div class="head"><div><h1 id="h"></h1><p id="sub"></p></div><a class="btn" id="csv">ดาวน์โหลด Excel (CSV)</a><button class="btn" onclick="print()">พิมพ์ / PDF</button></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="two">
+    <div><h2>อาการที่พบ</h2><div class="bars" id="sym"></div></div>
+    <div><h2>ช่วงเวลาที่เกิดเหตุ</h2><div class="bars" id="hour"></div></div>
+  </div>
+  <div class="two">
+    <div><h2>จุดที่เกิดเหตุ (กม.)</h2><div class="bars" id="km"></div></div>
+    <div><h2>ผลการดูแล</h2><div class="bars" id="outcome"></div></div>
+  </div>
+  <h2>ทีมแพทย์</h2><table id="teams"></table>
+  <h2>แผนที่จุดเกิดเหตุ</h2><div id="map" class="map"></div>
+  <h2>รายการเคสทั้งหมด</h2><table id="inc"></table>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js"></script>
+<script src="/ems/em.js?v=4"></script>
+<script>
+(async () => {
+  const { $, esc, api, thai, fmtSecs, SEVERITY, STATUS, OUTCOME, TEAM_KIND } = EM;
+  const slug = location.pathname.split('/')[3]; const evId = (await api(`/api/ems/r/${slug}`)).event.id;
+  const S = await api(`/api/ems/events/${evId}/summary`); const L = await api(`/api/ems/events/${evId}/live`);
+  $('#h').textContent = `สรุปงานแพทย์ · ${S.event.name}`; $('#sub').textContent = `${S.event.date || ''} ${S.event.venue || ''}`; $('#csv').href = `/api/ems/events/${evId}/export.csv`; $('#lnk-dash').href = `/ems/d/${slug}`; document.title = `สรุป · ${S.event.name}`;
+  const k = (v, l, c = '') => `<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`;
+  $('#kpis').innerHTML = k(S.total, 'เคสทั้งหมด') + k(S.by_severity[1] || 0, 'ฉุกเฉิน', 'red') + k(S.by_severity[2] || 0, 'เร่งด่วน', 'amber') + k(S.transports.length, 'ส่งโรงพยาบาล', 'red') + k(fmtSecs(S.time.accept_med), 'มัธยฐาน แจ้ง→ทีมรับ', 'medic') + k(fmtSecs(S.time.scene_med), 'มัธยฐาน แจ้ง→ถึงตัว', 'medic') + k(fmtSecs(S.time.close_avg), 'เฉลี่ย แจ้ง→ปิดเคส');
+  const bars = (el, entries, cls = '') => { const max = Math.max(1, ...entries.map((e) => e[1])); $(el).innerHTML = entries.length ? entries.map(([n, v]) => `<div class="bar ${cls}"><span>${esc(n)}</span><i style="width:${(v / max) * 100}%"></i><b>${v}</b></div>`).join('') : '<p class="muted small">ไม่มีข้อมูล</p>'; };
+  bars('#sym', S.symptoms.slice(0, 10), 'red');
+  bars('#hour', Object.entries(S.by_hour).sort());
+  bars('#km', Object.entries(S.by_km).sort((a, b) => +a[0] - +b[0]).map(([km, v]) => [`กม. ${km}–${+km + 1}`, v]), 'amber');
+  bars('#outcome', Object.entries(S.by_outcome).map(([o, v]) => [OUTCOME[o] || o, v]), 'medic');
+  $('#teams').innerHTML = `<tr><th>ทีม</th><th>ประเภท</th><th class="num">เคส</th><th class="num">เฉลี่ยรับเรื่อง (หลังมอบหมาย)</th><th class="num">เฉลี่ยถึงตัว (หลังแจ้ง)</th></tr>` + S.teams.map((t) => `<tr><td><b>${esc(t.code)}</b> ${esc(t.name)}</td><td>${TEAM_KIND[t.kind] || ''}</td><td class="num">${t.n}</td><td class="num">${fmtSecs(t.avg_accept)}</td><td class="num">${fmtSecs(t.avg_scene)}</td></tr>`).join('');
+  $('#inc').innerHTML = `<tr><th>#</th><th>เวลา</th><th>ระดับ</th><th>BIB / ชื่อ</th><th>อาการ</th><th class="num">กม.</th><th>ทีม</th><th class="num">ถึงตัวใน</th><th>ผล</th><th>การรักษา</th></tr>` + S.incidents.map((i) => `<tr><td>${i.id}</td><td>${thai(i.created_at)}</td><td>${SEVERITY[i.severity]}</td><td>${esc(i.bib || '–')}${i.name ? '<br><span class="small muted">' + esc(i.name) + '</span>' : ''}</td><td>${esc(i.symptoms.join(', '))}</td><td class="num">${i.km_mark ?? ''}</td><td>${esc(i.team_code || '')}</td><td class="num">${fmtSecs(i.t_scene)}</td><td>${OUTCOME[i.outcome] || STATUS[i.status]}${i.hospital ? '<br><span class="small muted">' + esc(i.hospital) + '</span>' : ''}</td><td class="small">${esc(i.treatment || '')}</td></tr>`).join('');
+  const map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/positron', center: L.event.center_lng != null ? [L.event.center_lng, L.event.center_lat] : [100.5, 13.75], zoom: L.event.zoom || 12, attributionControl: { compact: true } });
+  map.on('load', () => { for (const r of L.routes) if (r.coords) { map.addSource('r' + r.id, { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: r.coords } } }); map.addLayer({ id: 'r' + r.id, type: 'line', source: 'r' + r.id, paint: { 'line-color': r.color, 'line-width': 3, 'line-opacity': .7 } }); }
+    const pts = S.incidents.filter((i) => i.lat != null); for (const i of pts) { const el = document.createElement('div'); el.className = `mk ic sev${i.severity}`; el.innerHTML = `<div class="pin"><span>${esc(EM.pinLabel(i.bib))}</span></div>`; new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([i.lng, i.lat]).addTo(map); }
+    const c = L.routes.flatMap((r) => r.coords || []).concat(pts.map((i) => [i.lng, i.lat])); if (c.length > 1) map.fitBounds(c.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(c[0], c[0])), { padding: 40, duration: 0 }); });
+})();
+</script>
+</body>
+</html>

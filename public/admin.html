@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · ผู้ดูแลระบบ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
+.box h2 { font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+.wrapx { overflow-x: auto; }
+table.staff input, table.staff select { padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: 6px; font: inherit; font-size: 13px; max-width: 170px; }
+.org { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.org.off { opacity: .6; }
+.org .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; background: #eef2f8; }
+.pill.full { background: #fde2e2; color: #9b1c1c; }
+details summary { cursor: pointer; font-size: 14px; font-weight: 500; }
+.evrow { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.evrow span { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div>
+  <nav data-topnav="admin"></nav><script src="/topnav.js?v=1"></script></header>
+<main class="page">
+  <div class="head"><div><h1>ผู้ดูแลระบบ</h1><div class="small muted">บริษัทผู้จัด ทีมอาสา โควตางาน และผู้ใช้</div></div></div>
+  <section class="box">
+    <h2>เพิ่มบริษัทผู้จัด</h2>
+    <div class="grid2">
+      <label class="f">ชื่อบริษัท <input id="oName" placeholder="บริษัท … จำกัด"></label>
+      <label class="f">เลขทะเบียนนิติบุคคล <input id="oTax" inputmode="numeric" maxlength="13"></label>
+      <label class="f">สร้างงานได้ (งาน) <input id="oQuota" type="number" min="0" value="5"></label>
+      <button class="btn primary" id="oAdd" type="button">+ เพิ่มบริษัท</button>
+    </div>
+  </section>
+  <section class="box">
+    <h2>เพิ่มทีมอาสา</h2>
+    <div class="small muted">ทีมอาสาแยกจากบริษัทผู้จัด สร้างงานอาสาของตัวเองได้ไม่นับโควตา แล้วผูกเข้างานของผู้จัดด้วยรหัสเชิญ (ผู้จัดเห็นชื่อ เบอร์ และสถานะเช็กอิน ไม่เห็นบัญชีธนาคาร/ค่าตอบแทน)</div>
+    <div class="grid2">
+      <label class="f">ชื่อทีม <input id="tName" placeholder="ทีมอาสา …"></label>
+      <button class="btn primary" id="tAdd" type="button">+ เพิ่มทีมอาสา</button>
+    </div>
+  </section>
+  <div id="orgs" style="display:grid;gap:12px"></div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const api = async (url, method = 'GET', body) => { const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; };
+const toast = (m) => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600); };
+
+const thDate = (d) => d ? new Date(d + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) : '–';
+let D = null;
+async function load() {
+  D = await api('/api/admin/orgs');
+
+  const team = (o) => o.type === 'volunteer';
+  $('#orgs').innerHTML = D.orgs.slice().sort((a, b) => team(a) - team(b)).map((o, i) => { const evs = D.events.filter((e) => e.org_id === o.id);
+    if (team(o)) return `<section class="org ${o.active ? '' : 'off'}" data-id="${o.id}" data-team="1">
+      <h2>🙋 ${esc(o.name)} <span class="pill">ทีมอาสา</span> <span class="pill">งานอาสา ${o.n_vol}</span> <span class="pill">${o.n_users} ผู้ใช้</span>${o.active ? '' : ' <span class="pill full">ปิดใช้งาน</span>'}</h2>
+      <div class="meta"><label class="f">ชื่อทีม <input class="on" value="${esc(o.name)}"></label><label class="small"><input type="checkbox" class="oa" ${o.active ? 'checked' : ''}> ใช้งาน</label>
+        <button class="btn sm primary osave" type="button">บันทึกทีม</button></div>
+      <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm primary" href="/account?org=${o.id}">👥 ผู้ใช้และบทบาท (${o.n_users})</a><a class="btn sm" href="/?org=${o.id}">งานของทีม →</a><a class="btn sm" href="/volunteers?org=${o.id}">คลังอาสาสมัคร</a></div>
+      <details><summary>งานอาสาของทีม (${evs.length})</summary>${evs.map((e) => `<div class="evrow"><span><a href="/e/${e.id}">#${e.id} ${esc(e.name)}</a> <small class="muted">${thDate(e.date)}</small>${e.linked_event_id ? ` <span class="pill">🔗 ผูกงาน #${e.linked_event_id}</span>` : ''}</span></div>`).join('') || '<div class="small muted">ยังไม่มีงาน</div>'}</details>
+    </section>`;
+    return `<section class="org ${o.active ? '' : 'off'}" data-id="${o.id}">
+      <h2>${esc(o.name)} <span class="pill ${o.used >= o.event_quota ? 'full' : ''}">ใช้ ${o.used}/${o.event_quota} งาน</span> <span class="pill">${o.n_users} ผู้ใช้</span>${o.active ? '' : ' <span class="pill full">ปิดใช้งาน</span>'}</h2>
+      <div class="meta"><label class="f">ชื่อบริษัท <input class="on" value="${esc(o.name)}"></label><label class="f">เลขทะเบียน <input class="ot" value="${esc(o.tax_id || '')}" maxlength="13"></label>
+        <label class="f">สร้างงานได้ <input class="oq" type="number" min="0" value="${o.event_quota}" style="width:90px"></label><label class="small"><input type="checkbox" class="oa" ${o.active ? 'checked' : ''}> ใช้งาน</label>
+        <button class="btn sm primary osave" type="button">บันทึกบริษัท</button></div>
+      <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm primary" href="/account?org=${o.id}">👥 ผู้ใช้และบทบาท (${o.n_users})</a><a class="btn sm" href="/?org=${o.id}">งานของบริษัท →</a><a class="btn sm" href="/volunteers?org=${o.id}">คลังอาสาสมัคร</a></div>
+      <details><summary>งานของบริษัท (${evs.length})</summary>${evs.map((e) => `<div class="evrow" data-e="${e.id}"><span><a href="/e/${e.id}">#${e.id} ${esc(e.name)}</a> <small class="muted">${thDate(e.date)}</small></span>
+        <select class="mv"><option value="">ย้ายไปบริษัท…</option>${D.orgs.filter((x) => x.id !== o.id && !team(x)).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>`).join('') || '<div class="small muted">ยังไม่มีงาน</div>'}</details>
+    </section>`; }).join('');
+  const orphan = D.events.filter((e) => !e.org_id);
+  if (orphan.length) $('#orgs').insertAdjacentHTML('beforeend', `<section class="box"><h2>งานที่ยังไม่มีบริษัท (${orphan.length})</h2>${orphan.map((e) => `<div class="evrow" data-e="${e.id}"><span>#${e.id} ${esc(e.name)}</span><select class="mv"><option value="">ย้ายไปบริษัท…</option>${D.orgs.filter((x) => !team(x)).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>`).join('')}</section>`);
+  bind();
+}
+function bind() {
+  document.querySelectorAll('.org').forEach((box) => {
+    const id = +box.dataset.id;
+    const v = (c) => box.querySelector(c);
+    box.querySelector('.osave').onclick = async () => { try { await api(`/api/admin/orgs/${id}`, 'PUT', box.dataset.team ? { name: v('.on').value, active: v('.oa').checked } : { name: v('.on').value, tax_id: v('.ot').value, event_quota: +v('.oq').value, active: v('.oa').checked }); toast('บันทึกบริษัทแล้ว'); load(); } catch (e) { toast(e.message); } };
+
+
+  });
+  document.querySelectorAll('.evrow .mv').forEach((sel) => sel.onchange = async () => { if (!sel.value) return; try { await api(`/api/admin/events/${sel.closest('.evrow').dataset.e}/org`, 'PUT', { org_id: +sel.value }); toast('ย้ายงานแล้ว'); load(); } catch (e) { toast(e.message); } });
+}
+$('#oAdd').onclick = async () => { try { await api('/api/admin/orgs', 'POST', { name: $('#oName').value, tax_id: $('#oTax').value, event_quota: +$('#oQuota').value }); ['oName', 'oTax'].forEach((i) => $('#' + i).value = ''); toast('เพิ่มบริษัทแล้ว'); load(); } catch (e) { toast(e.message); } };
+$('#tAdd').onclick = async () => { try { await api('/api/admin/orgs', 'POST', { name: $('#tName').value, type: 'volunteer', event_quota: 0 }); $('#tName').value = ''; toast('เพิ่มทีมอาสาแล้ว'); load(); } catch (e) { toast(e.message); } };
+$('#logout').onclick = async (e) => { e.preventDefault(); await fetch('/api/logout'); location.href = '/login'; };
+load().catch((e) => toast(e.message));
+</script>
+</body>
+</html>

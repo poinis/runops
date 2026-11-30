@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunOps · สรุปหลังจบงาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css?v=25">
+<style>
+/* สรุปหลังจบงาน: อ่านบนจอ + พิมพ์ A4 ส่งผู้จัด */
+.rp { max-width: 1040px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: grid; gap: 16px; } .rp > * { min-width: 0; } .rp { grid-template-columns: minmax(0, 1fr); } details { min-width: 0; }
+.rp h1 { font-size: 22px; margin: 0; } .rp h2 { font-size: 16px; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rp h2 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.hd { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; } .hd > div:first-child { flex: 1; min-width: 220px; }
+.hd .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.kpi > div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.kpi b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.15; } .kpi span { font-size: 13px; color: var(--muted); }
+.kpi .good b { color: #15803d; } .kpi .warn b { color: #b45309; } .kpi .bad b { color: #b91c1c; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.tw { overflow-x: auto; } table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; } th { color: var(--muted); font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+.tw > table.wide { min-width: 640px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.short td.n.came { color: #b45309; font-weight: 600; }
+.bar { height: 8px; border-radius: 4px; background: #e8edf5; overflow: hidden; min-width: 60px; } .bar i { display: block; height: 100%; background: #1e4fb8; }
+.tl { display: flex; gap: 3px; align-items: flex-end; height: 190px; padding-top: 18px; overflow-x: auto; }
+.tl .c { flex: 1 0 16px; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%; justify-content: flex-end; position: relative; }
+.tl .c .in { width: 100%; background: #1e4fb8; border-radius: 3px 3px 0 0; } .tl .c .out { width: 100%; background: #f59e0b; border-radius: 3px 3px 0 0; }
+.tl .c em { font-style: normal; font-size: 10px; color: var(--muted); writing-mode: vertical-rl; transform: rotate(180deg); height: 70px; white-space: nowrap; }
+.tl .c.day { border-left: 1px dashed var(--line-strong, #c9d0db); } .tl .c.day em { color: var(--fg, #0f172a); font-weight: 600; }
+.tl .c .v { position: absolute; top: 0; font-size: 10px; color: var(--muted); }
+.lg { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 6px; } .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: #eef2f8; color: #334155; white-space: nowrap; }
+.tag.med { background: #fee2e2; color: #991b1b; }
+.tag.new { background: #fee2e2; color: #991b1b; } .tag.accepted { background: #fef3c7; color: #92400e; } .tag.closed { background: #dcfce7; color: #166534; }
+.muted { color: var(--muted); } .empty { color: var(--muted); padding: 8px 0; }
+.note { font-size: 13px; color: var(--muted); }
+details > summary { cursor: pointer; font-weight: 600; font-size: 16px; }
+.flt { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; } .flt input, .flt select { font: inherit; font-size: 14px; border: 1px solid var(--line-strong, #c9d0db); border-radius: 8px; padding: 6px 10px; background: #fff; min-width: 0; }
+@media print {
+  header.top, .acts, .flt, .noprint { display: none !important; }
+  body { background: #fff; } .rp { padding: 0; max-width: none; gap: 10px; }
+  .card, .kpi > div { border-color: #ccc; break-inside: avoid; } details { display: block; } details > summary { list-style: none; }
+  .two { grid-template-columns: 1fr 1fr; } table { font-size: 11px; } .tl { height: 160px; }
+  @page { size: A4; margin: 12mm; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Run<span>Ops</span></div><nav data-evnav="report"></nav><script src="/evnav.js?v=5"></script></header>
+<main class="rp">
+  <div class="hd">
+    <div><h1 id="title">กำลังโหลด…</h1><div class="small muted" id="sub"></div></div>
+    <div class="acts"><select id="teamSel" class="btn sm" title="สรุปเฉพาะฝ่าย" style="font:inherit"><option value="">ทุกฝ่าย</option></select><button class="btn sm" id="reload" type="button">↻ ดึงข้อมูลล่าสุด</button><button class="btn sm" id="csvPeople" type="button">⬇ CSV เวลาทำงานรายคน</button><a class="btn sm" id="csvPay" href="#" hidden>⬇ CSV โอนเงิน</a><button class="btn sm primary" type="button" onclick="print()">🖨 พิมพ์ / PDF</button></div>
+  </div>
+  <div class="kpi" id="kpi"></div>
+  <div class="two">
+    <section class="card"><h2>แยกตามฝ่าย / ประเภท</h2><div class="tw" id="byTeam"></div></section>
+    <section class="card"><h2>แยกตามมหาวิทยาลัย / หน่วยงาน</h2><div class="tw" id="byUnit"></div></section>
+  </div>
+  <section class="card"><h2>เช็กอิน–เช็กเอาต์ตามเวลา <small>ทุก 30 นาที</small></h2><div class="tl" id="tl"></div>
+    <div class="lg"><span><i style="background:#1e4fb8"></i>เช็กอิน</span><span><i style="background:#f59e0b"></i>เช็กเอาต์</span></div></section>
+  <section class="card"><h2>รายจุด <small id="ptNote"></small></h2><div class="tw" id="points"></div></section>
+  <section class="card"><h2>เหตุที่แจ้ง <small id="incNote"></small></h2><div class="tw" id="inc"></div></section>
+  <div class="two">
+    <section class="card"><h2>ขอของ / ส่งของ</h2><div id="stock"></div></section>
+    <section class="card" id="payCard" hidden><h2>ค่าตอบแทน</h2><div id="pay"></div></section>
+  </div>
+  <section class="card"><h2>ความถูกต้องของการเช็กอิน</h2><div id="qual"></div></section>
+  <section class="card"><details id="pplBox"><summary>รายชื่อทุกคน (<span id="pplN">0</span>)</summary>
+    <div class="flt"><input id="pq" placeholder="ค้นชื่อ / เบอร์ / มหาวิทยาลัย"><select id="pf"><option value="">ทั้งหมด</option><option value="came">มาทำงาน</option><option value="no">ไม่มา</option><option value="open">ยังไม่เช็กเอาต์</option><option value="lead">หัวหน้าจุด</option></select></div>
+    <div class="tw" id="ppl"></div></details></section>
+  <div class="note" id="gen"></div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const id = location.pathname.split('/')[2];
+const n = (x) => Number(x || 0).toLocaleString('th-TH');
+// เวลาไทย HH:MM · ถ้าไม่ใช่วันงาน ใส่วันที่นำหน้า (เช่น คืนเสาร์ก่อนวันแข่ง)
+const hm = (s) => { if (!s) return '–'; const d = new Date(Date.parse(s.replace(' ', 'T') + 'Z') + 7 * 3600e3).toISOString(); const day = d.slice(0, 10);
+  return (D && D.event.date && day !== D.event.date ? `${+day.slice(8, 10)}/${+day.slice(5, 7)} ` : '') + d.slice(11, 16); };
+const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const dth = (d) => { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${+dd}/${+m}/${+y + 543}`; };
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+const CT = { staff: 'Staff', kys: 'กยส.', medic: 'ทีมแพทย์' };
+const ST = { new: 'รอรับเรื่อง', accepted: 'กำลังดำเนินการ', closed: 'ปิดแล้ว' };
+const ITEM = { water: 'น้ำ', ice: 'น้ำแข็ง', cups: 'แก้ว' };
+let D = null, TEAM = (location.hash.match(/^#team=([a-z0-9_-]+)$/i) || [])[1] || '';
+async function load() {
+  const r = await fetch(`/api/events/${id}/report${TEAM ? '?team=' + encodeURIComponent(TEAM) : ''}`); if (r.status === 401) { location.href = '/login?next=' + encodeURIComponent(location.pathname); return; }
+  if (!r.ok) { $('#title').textContent = 'โหลดไม่สำเร็จ'; return; }
+  D = await r.json(); render();
+}
+function group(list, key) { const g = new Map(); for (const p of list) { const k = key(p) || '— ไม่ระบุ'; if (!g.has(k)) g.set(k, { reg: 0, came: 0, h: 0 }); const x = g.get(k); x.reg++; if (p.came) { x.came++; x.h += p.hours; } } return [...g.entries()].sort((a, b) => b[1].reg - a[1].reg); }
+function gtable(rows) {
+  if (!rows.length) return '<div class="empty">ไม่มีข้อมูล</div>';
+  return `<table><tr><th></th><th class="n">ลงทะเบียน</th><th class="n">มาทำงาน</th><th></th><th class="n">ชม.รวม</th></tr>${rows.map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${n(x.reg)}</td><td class="n">${n(x.came)}</td><td style="width:22%"><div class="bar"><i style="width:${x.reg ? x.came / x.reg * 100 : 0}%"></i></div></td><td class="n">${n(Math.round(x.h))}</td></tr>`).join('')}</table>`;
+}
+function render() {
+  const { event: ev, people: P } = D;
+  const tn = (D.teams.find((t) => t.id === D.team) || {}).name;
+  document.title = 'สรุปงาน · ' + ev.name + (tn ? ' · ' + tn : '');
+  $('#title').textContent = 'สรุปหลังจบงาน · ' + ev.name + (tn ? ' · ฝ่าย' + tn : '');
+  $('#teamSel').innerHTML = '<option value="">ทุกฝ่าย</option>' + D.teams.map((t) => `<option value="${esc(t.id)}" ${t.id === D.team ? 'selected' : ''}>${esc(t.name)} (${n(t.n)})</option>`).join('');
+  $('#sub').textContent = [dth(ev.date), ev.venue, ev.organizer].filter(Boolean).join(' · ');
+  const came = P.filter((p) => p.came), open = P.filter((p) => p.open), hrs = came.reduce((t, p) => t + p.hours, 0);
+  const inc = D.incidents, incOpen = inc.filter((i) => i.status !== 'closed').length;
+  $('#kpi').innerHTML = [
+    ['', n(P.length), 'ลงทะเบียน / มีชื่อในงาน'],
+    ['good', n(came.length), `มาทำงาน (${pct(came.length, P.length)})`],
+    [P.length - came.length ? 'warn' : '', n(P.length - came.length), 'ไม่มา / ไม่ได้เช็กอิน'],
+    [open.length ? 'bad' : 'good', n(open.length), 'ยังไม่เช็กเอาต์'],
+    ['', n(Math.round(hrs)), `คน-ชั่วโมงรวม (เฉลี่ย ${came.length ? (hrs / Math.max(1, came.filter((p) => p.hours > 0).length)).toFixed(1) : '–'} ชม./คน)`],
+    [incOpen ? 'bad' : '', `${n(inc.length)}`, incOpen ? `เหตุที่แจ้ง (ยังไม่ปิด ${incOpen})` : 'เหตุที่แจ้ง (ปิดครบ)'],
+  ].map(([c, b, s]) => `<div class="${c}"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#byTeam').innerHTML = gtable(group(P, (p) => p.team === 'volunteer' && CT[p.crew_type] ? 'อาสา · ' + CT[p.crew_type] : p.team === 'medical' ? '🚑 ทีมแพทย์' : p.team_name).concat(group(P.filter((p) => p.role === 'lead'), () => '↳ หัวหน้าจุด')));
+  $('#byUnit').innerHTML = gtable(group(P, (p) => p.unit));
+  // ไทม์ไลน์
+  const tl = D.timeline, mx = Math.max(1, ...tl.map((x) => Math.max(x.in, x.out)));
+  const multi = new Set(tl.map((x) => x.d)).size > 1;
+  $('#tl').innerHTML = tl.length ? tl.map((x, i) => { const newDay = multi && (i === 0 || tl[i - 1].d !== x.d); const dd = new Date(x.d + 'T00:00:00Z');
+    const lab = newDay ? `${DOW[dd.getUTCDay()]} ${dd.getUTCDate()}/${dd.getUTCMonth() + 1} ${x.t}` : (x.t.endsWith(':00') || tl.length <= 16 ? x.t : '');
+    return `<div class="c${newDay ? ' day' : ''}" title="${x.d} ${x.t} · เข้า ${x.in} · ออก ${x.out}"><span class="v">${x.in || ''}</span><div style="display:flex;gap:1px;width:100%;align-items:flex-end;flex:1"><div class="in" style="height:${x.in / mx * 100}%"></div><div class="out" style="height:${x.out / mx * 100}%"></div></div><em>${lab}</em></div>`; }).join('') : '<div class="empty">ยังไม่มีการเช็กอิน</div>';
+  // รายจุด
+  const pts = D.points.slice().sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || (a.km ?? 0) - (b.km ?? 0));
+  const used = pts.filter((p) => p.people), empty = pts.filter((p) => !p.people && (p.need || 0) > 0);
+  $('#ptNote').textContent = `${used.length} จุดมีคนเช็กอิน` + (empty.length ? ` · ${empty.length} จุดไม่มีใครเช็กอิน` : '');
+  const shown = pts.filter((p) => p.people || (p.need || 0) > 0);
+  $('#points').innerHTML = shown.length ? `<table class="wide"><tr><th>จุด</th><th>ชื่อจุด</th><th>ฝ่าย</th><th class="n">กม.</th><th class="n">คนมา</th><th class="n">ต้องการ</th><th class="n">เช็กอินแรก</th><th class="n">คน-ชม.</th><th>หัวหน้าจุด</th></tr>${shown.map((p) => `<tr class="${p.need && p.people < p.need ? 'short' : ''}"><td><b>${esc(p.code || '')}</b></td><td>${esc(p.name)}</td><td>${p.team === 'medical' ? '<span class="tag med">แพทย์</span>' : esc(p.team_name || '')}</td><td class="n">${p.km != null ? (+p.km).toFixed(1) : ''}</td><td class="n came">${n(p.people)}</td><td class="n">${p.need ?? ''}</td><td class="n">${hm(p.first)}</td><td class="n">${n(Math.round(p.hours))}</td><td>${esc(p.leads.join(', ')) || '<span class="muted">–</span>'}</td></tr>`).join('')}</table>
+    <div class="note" style="margin-top:6px">คนมา = จำนวนคนไม่ซ้ำที่เคยเช็กอินจุดนั้น (คนที่ย้ายจุดนับทุกจุดที่ไป) · ตัวเลขสีส้ม = คนน้อยกว่าที่ต้องการ</div>` : '<div class="empty">ไม่มีจุด</div>';
+  // เหตุ
+  const acc = inc.filter((i) => i.accept_min != null), avg = acc.length ? Math.round(acc.reduce((t, i) => t + i.accept_min, 0) / acc.length) : null;
+  const byType = {}; for (const i of inc) byType[i.type_name] = (byType[i.type_name] || 0) + 1;
+  $('#incNote').textContent = inc.length ? Object.entries(byType).map(([k, v]) => `${k} ${v}`).join(' · ') + (avg != null ? ` · รับเรื่องเฉลี่ย ${avg} นาที` : '') : '';
+  $('#inc').innerHTML = inc.length ? `<table class="wide"><tr><th class="n">เวลา</th><th>ประเภท</th><th>จุด</th><th>รายละเอียด</th><th>ผู้แจ้ง</th><th>สถานะ</th><th>ผลการจัดการ</th></tr>${inc.slice().sort((a, b) => a.created_at < b.created_at ? -1 : 1).map((i) => `<tr><td class="n">${hm(i.created_at)}</td><td>${esc(i.type_name)}</td><td>${esc(i.point_code || '')}</td><td>${esc(i.note || '')}${i.photo ? ' 📷' : ''}</td><td>${esc(i.reporter || '')}${i.reporter_team ? `<div class="note">${esc(i.reporter_team)}</div>` : ''}</td><td><span class="tag ${i.status}">${ST[i.status] || i.status}</span>${i.accept_min != null ? `<div class="note">รับใน ${i.accept_min} นาที</div>` : ''}</td><td>${esc(i.resolution || '')}</td></tr>`).join('')}</table>` : '<div class="empty">ไม่มีเหตุที่แจ้งเข้ามา</div>';
+  // ของ
+  const st = D.stock, out = st.filter((s) => s.level === 'out').length;
+  const byPt = {}; for (const s of st) { const k = s.code || s.name; (byPt[k] ||= []).push(`${ITEM[s.item] || s.item}${s.level === 'out' ? ' (หมด)' : ' (ใกล้หมด)'} ${hm(s.created_at)}`); }
+  $('#stock').innerHTML = `<div class="kpi" style="margin-bottom:10px"><div><b>${n(st.length)}</b><span>ครั้งที่ขอของ (หมด ${out})</span></div><div class="${D.deliveries.total && D.deliveries.done < D.deliveries.total ? 'warn' : 'good'}"><b>${n(D.deliveries.done)}/${n(D.deliveries.total)}</b><span>รายการส่งของถึงจุด</span></div></div>` +
+    (st.length ? `<table>${Object.entries(byPt).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td>${esc(v.join(' · '))}</td></tr>`).join('')}</table>` : '<div class="empty">ไม่มีจุดขอของเพิ่ม</div>');
+  // เงิน
+  if (D.pay) { const y = D.pay; $('#payCard').hidden = false; $('#csvPay').hidden = false; $('#csvPay').href = `/api/events/${id}/payout.csv`;
+    $('#pay').innerHTML = `<div class="kpi"><div><b>${n(y.due_amount)}</b><span>ยอดที่ต้องจ่าย (${n(y.due)} คน)</span></div><div class="good"><b>${n(y.paid_amount)}</b><span>จ่ายแล้ว (${n(y.paid)} คน)</span></div><div class="${y.due_amount - y.paid_amount ? 'warn' : 'good'}"><b>${n(y.due_amount - y.paid_amount)}</b><span>ค้างจ่าย (${n(y.due - y.paid)} คน)</span></div></div>
+      <div class="note" style="margin-top:8px">เงินสด ${n(y.cash)} บาท · โอน ${n(y.transfer)} บาท${y.came_no_amount ? ` · <b style="color:#b45309">อาสาที่มาแต่ยังไม่ใส่ยอด ${y.came_no_amount} คน</b> (ใส่ที่หน้าทีมงาน)` : ''}</div>`; }
+  // คุณภาพ
+  const qq = D.checkin_quality;
+  $('#qual').innerHTML = `<div class="kpi"><div><b>${n(qq.total)}</b><span>ครั้งที่เช็กอินทั้งหมด</span></div><div class="${qq.outside ? 'warn' : ''}"><b>${n(qq.outside)}</b><span>เช็กอินนอกรัศมีจุด</span></div><div><b>${n(qq.by_lead)}</b><span>หัวหน้าเช็กอินแทน</span></div><div class="${open.length ? 'bad' : 'good'}"><b>${n(open.length)}</b><span>ลืมเช็กเอาต์ (ชั่วโมงไม่ถูกนับ)</span></div></div>` +
+    (open.length ? `<div class="note" style="margin-top:8px">ยังไม่เช็กเอาต์: ${open.slice(0, 40).map((p) => esc(p.name) + (p.points.length ? ` (${esc(p.points[p.points.length - 1])})` : '')).join(', ')}${open.length > 40 ? ` และอีก ${open.length - 40} คน` : ''}</div>` : '');
+  $('#gen').textContent = 'ข้อมูล ณ ' + new Date(D.generated_at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' }) + (ev.free_mode ? ' · โหมดเช็กอินจุดใกล้ตัว' : '');
+  renderPeople();
+}
+function renderPeople() {
+  const q = $('#pq').value.trim().toLowerCase(), f = $('#pf').value;
+  const L = D.people.filter((p) => (!q || [p.name, p.phone, p.unit].join(' ').toLowerCase().includes(q)) && (!f || (f === 'came' ? p.came : f === 'no' ? !p.came : f === 'open' ? p.open : p.role === 'lead')))
+    .sort((a, b) => (b.came - a.came) || String(a.name).localeCompare(b.name, 'th'));
+  $('#pplN').textContent = n(D.people.length);
+  $('#ppl').innerHTML = `<table class="wide"><tr><th>ชื่อ</th><th>ฝ่าย</th><th>มหาวิทยาลัย/หน่วย</th><th>จุดที่ไป</th><th class="n">เข้า</th><th class="n">ออก</th><th class="n">ชม.</th></tr>${L.map((p) => `<tr><td>${esc(p.name)}${p.role === 'lead' ? ' <span class="tag">หัวหน้า</span>' : ''}</td><td>${esc(CT[p.crew_type] || p.team_name)}</td><td>${esc(p.unit || '')}</td><td>${esc(p.points.join(' → ')) || '<span class="muted">ไม่มา</span>'}</td><td class="n">${hm(p.first)}</td><td class="n">${p.open ? '<span style="color:#b91c1c">ยังไม่ออก</span>' : hm(p.last_out)}</td><td class="n">${p.hours ? p.hours.toFixed(1) : ''}</td></tr>`).join('')}</table>`;
+}
+function csvPeople() {
+  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['ชื่อ', 'เบอร์', 'ฝ่าย', 'ประเภท', 'มหาวิทยาลัย/หน่วย', 'หัวหน้าจุด', 'มาทำงาน', 'จุดที่ไป', 'เข้า', 'ออก', 'ชั่วโมง']];
+  for (const p of D.people) rows.push([p.name, p.phone, p.team_name, CT[p.crew_type] || '', p.unit, p.role === 'lead' ? 'ใช่' : '', p.came ? 'มา' : 'ไม่มา', p.points.join(' → '), p.first ? hm(p.first) : '', p.open ? 'ยังไม่เช็กเอาต์' : (p.last_out ? hm(p.last_out) : ''), p.hours || '']);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `เวลาทำงาน-${id}${TEAM ? '-' + TEAM : ''}.csv`; a.click();
+}
+$('#pq').oninput = renderPeople; $('#pf').onchange = renderPeople;
+$('#reload').onclick = load; $('#teamSel').onchange = () => { TEAM = $('#teamSel').value; history.replaceState(null, '', TEAM ? '#team=' + TEAM : location.pathname); load(); }; $('#csvPeople').onclick = () => D && csvPeople();
+window.addEventListener('beforeprint', () => { $('#pplBox').open = true; });
+load();
+</script>
+</body>
+</html>
